@@ -44,6 +44,21 @@ def course_create(request):
 
     return render(request, "courses/course_form.html", {"form": form})
 
+@role_required(User.Role.LECTURER)
+def course_edit(request, course_id):
+    course = _get_owned_course_or_403(request, course_id)
+
+    if request.method == "POST":
+        form = CourseForm(request.POST, instance=course)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Course {course.code} updated.")
+            return redirect("course_detail", course_id=course.id)
+    else:
+        form = CourseForm(instance=course)
+
+    return render(request, "courses/course_form.html", {"form": form, "course": course, "is_edit": True})
+
 
 @role_required(User.Role.LECTURER)
 def course_detail(request, course_id):

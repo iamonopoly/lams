@@ -7,6 +7,8 @@ urlpatterns = [
     path("create/", views.course_create, name="course_create"),
     path("<int:course_id>/", views.course_detail, name="course_detail"),
 
+    path("<int:course_id>/edit/", views.course_edit, name="course_edit"),
+
     path("roster/template/", views.roster_template_download, name="roster_template_download"),
     path("<int:course_id>/roster/upload/", views.roster_upload, name="roster_upload"),
 

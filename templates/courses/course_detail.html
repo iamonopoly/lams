@@ -2,8 +2,12 @@
 {% block title %}{{ course.code }}{% endblock %}
 
 {% block content %}
+<!--<div class="page-header">
+    <h1>{{ course.code }} — {{ course.title }}</h1>
+</div>-->
 <div class="page-header">
     <h1>{{ course.code }} — {{ course.title }}</h1>
+    <a href="{% url 'course_edit' course.id %}" class="btn-secondary">Edit course</a>
 </div>
 <p class="subtitle">{{ course.semester }}{% if course.ca_total_weight %} · CA out of {{ course.ca_total_weight }}{% endif %}</p>
 
