@@ -51,7 +51,7 @@
             <tr>
                 {% for col_name, max_score in result.batch.assessment_columns %}
                     {% if max_score %}
-                        <td>{{ result.scores|get_item:col_name|default:"—" }}</td>
+                        <td>{{ result.scores|get_item:col_name|default_if_none:"—" }}</td>
                     {% else %}
                         <td class="muted">—</td>
                     {% endif %}

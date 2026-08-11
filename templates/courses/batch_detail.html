@@ -50,7 +50,7 @@
                 <td>{{ result.reg_number }}</td>
                 <td>{{ result.name }}</td>
                 {% for col_name, max_score in batch.assessment_columns %}
-                    <td>{% if max_score %}{{ result.scores|get_item:col_name|default:"—" }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td>{% if max_score %}{{ result.scores|get_item:col_name|default_if_none:"—" }}{% else %}<span class="muted">—</span>{% endif %}</td>
                 {% endfor %}
                 <td><strong>{{ result.total_score }}/{{ result.max_total }}</strong></td>
                 <td><a href="{% url 'result_edit' course.id batch.id result.id %}">Edit</a></td>
