@@ -1,7 +1,7 @@
 """
 Django settings for the CA Result Verification System.
 """
-
+import os
 from pathlib import Path
 from decouple import config, Csv
 
@@ -150,6 +150,13 @@ AUTHENTICATION_BACKENDS = [
 # session the moment the browser itself is closed, regardless of the
 # timeout, since it makes the cookie a non-persistent "session cookie"
 # rather than one that survives a restart.
-SESSION_COOKIE_AGE = config("SESSION_TIMEOUT_MINUTES", default=15, cast=int) * 60
+SESSION_TIMEOUT_MINUTES = int(os.getenv("SESSION_TIMEOUT_MINUTES", 10))
+
+# Convert minutes to seconds
+SESSION_COOKIE_AGE = SESSION_TIMEOUT_MINUTES * 60
+
+# Refresh session expiry whenever the user makes a request
 SESSION_SAVE_EVERY_REQUEST = True
-SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+# Use HTTP-only session cookies
+SESSION_COOKIE_HTTPONLY = True
