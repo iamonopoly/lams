@@ -150,13 +150,22 @@ AUTHENTICATION_BACKENDS = [
 # session the moment the browser itself is closed, regardless of the
 # timeout, since it makes the cookie a non-persistent "session cookie"
 # rather than one that survives a restart.
-SESSION_TIMEOUT_MINUTES = int(os.getenv("SESSION_TIMEOUT_MINUTES", 10))
+# ── Session timeout ────────────────────────────────────────────────────
 
-# Convert minutes to seconds
+SESSION_TIMEOUT_MINUTES = config(
+    "SESSION_TIMEOUT_MINUTES",
+    default=10,
+    cast=int
+)
+
+# Session expires after 10 minutes of inactivity
 SESSION_COOKIE_AGE = SESSION_TIMEOUT_MINUTES * 60
 
-# Refresh session expiry whenever the user makes a request
+# Refresh session expiry on every request
 SESSION_SAVE_EVERY_REQUEST = True
 
-# Use HTTP-only session cookies
+# Expire session when browser closes
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+# Session security
 SESSION_COOKIE_HTTPONLY = True
