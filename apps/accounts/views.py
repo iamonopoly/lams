@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordResetConfirmView
 from django.core.mail import send_mail
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -246,6 +246,19 @@ def lecturer_dashboard(request):
         "pending_threads": pending_threads,
         "recent_courses": recent_courses,
     })
+
+
+
+
+class RoleAwarePasswordResetConfirmView(PasswordResetConfirmView):
+    """After a successful reset, return the user to the correct role login."""
+
+    def get_success_url(self):
+        if self.user.role == User.Role.ADMIN:
+            return reverse("admin_login")
+        if self.user.role == User.Role.LECTURER:
+            return reverse("lecturer_login")
+        return reverse("student_login")
 
 
 class RoleLoginView(LoginView):

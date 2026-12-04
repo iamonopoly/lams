@@ -61,6 +61,23 @@ def course_edit(request, course_id):
 
 
 @role_required(User.Role.LECTURER)
+def course_delete(request, course_id):
+    """Delete a course owned by the signed-in lecturer. POST only."""
+    if request.method != "POST":
+        from django.http import HttpResponseNotAllowed
+        return HttpResponseNotAllowed(["POST"])
+
+    course = _get_owned_course_or_403(request, course_id)
+    course_code = course.code
+    course.delete()
+    messages.success(
+        request,
+        f"Course {course_code} and its associated roster, assessment uploads, results, and course feedback were deleted.",
+    )
+    return redirect("lecturer_dashboard")
+
+
+@role_required(User.Role.LECTURER)
 def course_detail(request, course_id):
     course = _get_owned_course_or_403(request, course_id)
     roster_count = course.roster.count()

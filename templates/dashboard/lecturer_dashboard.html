@@ -60,7 +60,8 @@
     {% if recent_courses %}
         <div class="result-mini-grid">
             {% for course in recent_courses %}
-            <a href="{% url 'course_detail' course.id %}" class="result-mini-card">
+            <div class="result-mini-card">
+            <a href="{% url 'course_detail' course.id %}" style="display:block; color:inherit; text-decoration:none;">
                 
                 <div class="result-mini-card-top">
                     <p class="result-mini-course">{{ course.code }}</p>
@@ -81,6 +82,14 @@
 
                 <span class="result-mini-cta">Manage course &rarr;</span>
             </a>
+            <form method="post" action="{% url 'course_delete' course.id %}"
+                  onsubmit="return confirm('Are you sure you want to permanently delete {{ course.code|escapejs }}? Its roster, assessment uploads, results, and related feedback will also be deleted.');"
+                  style="margin-top:12px;">
+                {% csrf_token %}
+                <button type="submit" class="btn-role btn-role-inline"
+                        style="background:#b42318; border-color:#b42318;">Delete course</button>
+            </form>
+            </div>
             {% endfor %}
         </div>
     {% else %}

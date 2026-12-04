@@ -5,13 +5,15 @@
 <div class="form-card role-theme--{{ role }}">
     <p class="role-eyebrow">{{ role_label }} sign-in</p>
     <h1>
-        {% if role == "lecturer" %}Welcome back{% else %}Check your results{% endif %}
+        {% if role == "student" %}Check your results{% else %}Welcome back{% endif %}
     </h1>
     <p class="subtitle">
         {% if role == "lecturer" %}
             Sign in to manage your courses, rosters, and CA uploads.
+        {% elif role == "admin" %}
+            Sign in to manage portal accounts.
         {% else %}
-            Log in with your registration number to see your CA scores.
+            Log in with your registration number or email to see your CA scores.
         {% endif %}
     </p>
 
@@ -34,6 +36,10 @@
 
         <button type="submit" class="btn-role">Log in</button>
     </form>
+
+    <p class="form-footer">
+        <a href="{% url 'password_reset' %}">Forgot Password?</a>
+    </p>
 
     {% if role != "admin" %}
         <p class="form-footer">
