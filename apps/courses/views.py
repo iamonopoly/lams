@@ -15,6 +15,9 @@ from .models import Course, CourseRoster, Result, UploadBatch
 
 from .forms import CourseForm, ExcelUploadForm, QuickAddStudentForm, ResultEditForm, RosterEditForm
 
+from django.db import transaction
+from django.db.models import Exists, OuterRef
+
 
 def _get_owned_course_or_403(request, course_id):
     course = get_object_or_404(Course, pk=course_id)
@@ -289,10 +292,21 @@ def my_result_detail(request, result_id):
 
 # ── Roster: view / edit / delete ─────────────────────────────────────────
 
+#@role_required(User.Role.LECTURER)
+#def roster_list(request, course_id):
+#    course = _get_owned_course_or_403(request, course_id)
+#    roster = course.roster.all()
+#    return render(request, "courses/roster_list.html", {"course": course, "roster": roster})
+
 @role_required(User.Role.LECTURER)
 def roster_list(request, course_id):
     course = _get_owned_course_or_403(request, course_id)
-    roster = course.roster.all()
+    active_results = Result.objects.filter(
+        course=course,
+        batch__is_active=True,
+        reg_number=OuterRef("reg_number"),
+    )
+    roster = course.roster.annotate(has_result=Exists(active_results))
     return render(request, "courses/roster_list.html", {"course": course, "roster": roster})
 
 

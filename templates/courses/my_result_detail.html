@@ -3,67 +3,212 @@
 {% block title %}{{ result.course.code }} — My Result{% endblock %}
 
 {% block content %}
-<p class="form-footer-muted"><a href="{% url 'my_results' %}">&larr; Back to all results</a></p>
+<style>
+    .mrd-wrapper {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 1rem 0 3rem;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #1e293b;
+    }
 
-<div class="dash-header">
-    <div class="dash-greeting">
-        <p class="dash-greeting-eyebrow">{{ result.course.semester }}</p>
+    .mrd-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #64748b;
+        text-decoration: none;
+        margin-bottom: 1rem;
+    }
+    .mrd-back:hover {
+        color: #0f172a;
+    }
+
+    .mrd-header {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1.15rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .mrd-eyebrow {
+        margin: 0 0 0.3rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #64748b;
+    }
+    .mrd-header h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+    }
+
+    .mrd-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1.15rem;
+        margin-bottom: 1.5rem;
+    }
+    .mrd-stat-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1.15rem 1.3rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+    }
+    .mrd-stat-label {
+        margin: 0 0 0.45rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #64748b;
+    }
+    .mrd-stat-value {
+        margin: 0;
+        font-size: 1.7rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #047857;
+        line-height: 1.15;
+    }
+    .mrd-stat-unit {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #64748b;
+        margin-left: 0.1rem;
+    }
+
+    .mrd-warning {
+        margin-bottom: 1.5rem;
+    }
+
+    .mrd-section {
+        margin-bottom: 1.5rem;
+    }
+    .mrd-section-title {
+        margin: 0 0 0.8rem;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .mrd-table-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+        overflow: hidden;
+    }
+    .mrd-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+    .mrd-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    .mrd-table th {
+        background-color: #f8fafc;
+        color: #475569;
+        font-size: 0.82rem;
+        font-weight: 700;
+        padding: 0.85rem 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+        white-space: nowrap;
+    }
+    .mrd-table th .mrd-max {
+        color: #64748b;
+        font-weight: 600;
+    }
+    .mrd-table td {
+        padding: 0.95rem 1.25rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: #0f172a;
+        white-space: nowrap;
+    }
+    .mrd-muted {
+        color: #94a3b8;
+        font-weight: 500;
+    }
+
+    .mrd-footer-actions {
+        margin-top: 1.25rem;
+    }
+</style>
+
+<div class="mrd-wrapper">
+    <a href="{% url 'my_results' %}" class="mrd-back">&larr; Back to all results</a>
+
+    <div class="mrd-header">
+        <p class="mrd-eyebrow">{{ result.course.semester }}</p>
         <h1>{{ result.course.code }} — {{ result.course.title }}</h1>
     </div>
+
+    <div class="mrd-stats">
+        <div class="mrd-stat-card">
+            <p class="mrd-stat-label">CA Score</p>
+            <p class="mrd-stat-value">{{ result.total_score }}<span class="mrd-stat-unit">/{{ result.max_total }}</span></p>
+        </div>
+        <div class="mrd-stat-card">
+            <p class="mrd-stat-label">Percentage</p>
+            <p class="mrd-stat-value">{{ result.percentage }}<span class="mrd-stat-unit">%</span></p>
+        </div>
+        <div class="mrd-stat-card">
+            <p class="mrd-stat-label">Raw Marks</p>
+            <p class="mrd-stat-value">{{ result.raw_total_score }}<span class="mrd-stat-unit">/{{ result.raw_max_total }}</span></p>
+        </div>
+    </div>
+
+    {% if result.low_fill_warning %}
+        <div class="banner banner-warning mrd-warning">
+            ⚠️ Fewer scores than expected are recorded for this course — check with your lecturer if this looks incomplete.
+        </div>
+    {% endif %}
+
+    <div class="mrd-section">
+        <h2 class="mrd-section-title">Score breakdown</h2>
+        <div class="mrd-table-card">
+            <div class="mrd-table-wrap">
+                <table class="mrd-table">
+                    <thead>
+                        <tr>
+                            {% for col_name, max_score in result.batch.assessment_columns %}
+                                <th>
+                                    {{ col_name }}
+                                    {% if max_score %}
+                                        <span class="mrd-max">/{{ max_score|floatformat:0 }}</span>
+                                    {% else %}
+                                        <span class="mrd-muted">(not graded yet)</span>
+                                    {% endif %}
+                                </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            {% for col_name, max_score in result.batch.assessment_columns %}
+                                {% if max_score %}
+                                    <td>{{ result.scores|get_item:col_name|default_if_none:"—" }}</td>
+                                {% else %}
+                                    <td class="mrd-muted">—</td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="mrd-footer-actions">
+        <a href="{% url 'thread_detail' result.id %}" class="btn-secondary">
+            {% if result.thread %}View comments ({{ result.thread.get_status_display }}){% else %}Ask a question about this result{% endif %}
+        </a>
+    </div>
 </div>
-
-<div class="stat-grid">
-    <div class="stat-card">
-        <p class="stat-card-label">CA Score</p>
-        <p class="stat-card-value">{{ result.total_score }}<span class="unit">/{{ result.max_total }}</span></p>
-    </div>
-    <div class="stat-card">
-        <p class="stat-card-label">Percentage</p>
-        <p class="stat-card-value">{{ result.percentage }}<span class="unit">%</span></p>
-    </div>
-    <div class="stat-card">
-        <p class="stat-card-label">Raw Marks</p>
-        <p class="stat-card-value">{{ result.raw_total_score }}<span class="unit">/{{ result.raw_max_total }}</span></p>
-    </div>
-</div>
-
-{% if result.low_fill_warning %}
-    <div class="banner banner-warning">
-        ⚠️ Fewer scores than expected are recorded for this course — check with your lecturer if this looks incomplete.
-    </div>
-{% endif %}
-
-<div class="dash-section">
-    <div class="dash-section-header"><h2>Score breakdown</h2></div>
-    <table class="data-table">
-        <thead>
-            <tr>
-                {% for col_name, max_score in result.batch.assessment_columns %}
-                    <th>
-                        {{ col_name }}
-                        {% if max_score %}<span class="muted">/{{ max_score|floatformat:0 }}</span>
-                        {% else %}<span class="muted">(not graded yet)</span>{% endif %}
-                    </th>
-                {% endfor %}
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                {% for col_name, max_score in result.batch.assessment_columns %}
-                    {% if max_score %}
-                        <td>{{ result.scores|get_item:col_name|default_if_none:"—" }}</td>
-                    {% else %}
-                        <td class="muted">—</td>
-                    {% endif %}
-                {% endfor %}
-            </tr>
-        </tbody>
-    </table>
-</div>
-
-<p>
-    <a href="{% url 'thread_detail' result.id %}" class="btn-secondary">
-        {% if result.thread %}View comments ({{ result.thread.get_status_display }}){% else %}Ask a question about this result{% endif %}
-    </a>
-</p>
 {% endblock %}

@@ -147,8 +147,13 @@
 <script>
 (function () {
     var TOTAL_MS = {{ SESSION_TIMEOUT_MS }};
+
+    console.log("Session timeout (ms):", TOTAL_MS);
+    
     var WARNING_LEAD_MS = Math.min(2 * 60 * 1000, TOTAL_MS);
     var WARNING_AT_MS = TOTAL_MS - WARNING_LEAD_MS;
+
+    
 
     var lastActivity = Date.now();
     var warningShown = false;

@@ -50,4 +50,6 @@ urlpatterns = [
     path("all-my-results/", views.all_my_results, name="all_my_results"),
 
     path("my-results/<int:result_id>/", views.my_result_detail, name="my_result_detail"), 
+
+    
 ]

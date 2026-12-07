@@ -63,4 +63,6 @@ urlpatterns = [
     path("admin-panel/", views.admin_user_list, name="admin_user_list"),
     path("admin-panel/<int:user_id>/edit/", views.admin_user_edit, name="admin_user_edit"),
     path("admin-panel/<int:user_id>/delete/", views.admin_user_delete, name="admin_user_delete"),
+
+    path("admin-panel/courses/<int:course_id>/students/", views.admin_course_students, name="admin_course_students"),
 ]

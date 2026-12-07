@@ -24,6 +24,10 @@ from .models import LecturerProfile, StudentProfile, User
 from .tokens import account_activation_token
 
 
+from django.contrib.auth.decorators import user_passes_test
+from apps.courses.models import Course, CourseRoster
+
+
 def _send_activation_email(request, user, url_name, subject, template_name):
     """
     Shared helper for both the lecturer-verification email and the
@@ -446,3 +450,34 @@ def logout_view(request):
     if role_hint == User.Role.LECTURER:
         return redirect("lecturer_login")
     return redirect("student_login")
+
+
+@login_required
+@user_passes_test(lambda u: u.is_superuser)
+def admin_course_students(request, course_id):
+    course = get_object_or_404(Course.objects.select_related("owner"), pk=course_id)
+    roster_reg_numbers = list(
+        course.roster.values_list("reg_number", flat=True)
+    )
+    students = (
+        User.objects.filter(
+            role=User.Role.STUDENT,
+            student_profile__reg_number__in=roster_reg_numbers,
+        )
+        .select_related("student_profile")
+        .order_by("student_profile__reg_number", "full_name")
+    )
+    registered_regs = set(
+        students.values_list("student_profile__reg_number", flat=True)
+    )
+    unregistered_count = len(set(roster_reg_numbers) - registered_regs)
+
+    return render(
+        request,
+        "accounts/admin_course_students.html",
+        {
+            "course": course,
+            "students": students,
+            "unregistered_count": unregistered_count,
+        },
+    )

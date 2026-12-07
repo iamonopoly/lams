@@ -3,71 +3,363 @@
 {% block title %}Upload — {{ course.code }}{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <h1>{{ course.code }} — Upload from {{ batch.uploaded_at|date:"d M Y, H:i" }}</h1>
+<style>
+    .bd-wrapper {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 1rem 0 3rem;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #1e293b;
+    }
+
+    .bd-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #64748b;
+        text-decoration: none;
+        margin-bottom: 1rem;
+    }
+    .bd-back:hover {
+        color: #0f172a;
+    }
+
+    .bd-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .bd-header h1 {
+        margin: 0 0 0.55rem;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+    }
+    .bd-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.875rem;
+        color: #475569;
+    }
+    .bd-file-pill {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #0f172a;
+        background-color: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        padding: 0.2rem 0.6rem;
+        border-radius: 6px;
+    }
+    .bd-count-pill {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #334155;
+        background-color: #f1f5f9;
+        padding: 0.22rem 0.65rem;
+        border-radius: 9999px;
+    }
+
+    .bd-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+    }
+    .bd-actions form {
+        margin: 0;
+    }
+    .bd-actions .btn-secondary,
+    .bd-actions .btn-danger {
+        margin: 0;
+    }
+
+    .bd-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+    .bd-toolbar {
+        padding: 0.9rem 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+        background-color: #fcfcfd;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .bd-search {
+        width: 100%;
+        max-width: 300px;
+        padding: 0.48rem 0.75rem;
+        font-size: 0.875rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        outline: none;
+        background: #ffffff;
+        box-sizing: border-box;
+    }
+    .bd-search:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .bd-summary-text {
+        font-size: 0.85rem;
+        color: #64748b;
+    }
+
+    .bd-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+    .bd-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    .bd-table th {
+        background-color: #f8fafc;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.8rem 1.1rem;
+        border-bottom: 1px solid #e2e8f0;
+        white-space: nowrap;
+    }
+    .bd-table td {
+        padding: 0.85rem 1.1rem;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 0.88rem;
+        vertical-align: middle;
+    }
+    .bd-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+    .bd-table tbody tr:hover {
+        background-color: #f8fafc;
+    }
+
+    .bd-reg {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #334155;
+        background-color: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        padding: 0.2rem 0.5rem;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+    .bd-name {
+        font-weight: 600;
+        color: #0f172a;
+    }
+    .bd-score-cell {
+        font-variant-numeric: tabular-nums;
+        color: #334155;
+        white-space: nowrap;
+    }
+    .bd-ca-badge {
+        display: inline-block;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        color: #0f172a;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        padding: 0.22rem 0.6rem;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+
+    /* Polished Row Action Buttons */
+    .bd-row-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.45rem;
+        white-space: nowrap;
+    }
+    .bd-row-actions form {
+        margin: 0;
+        display: inline-flex;
+    }
+    .bd-action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.34rem 0.65rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1.2;
+        border-radius: 6px;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        font-family: inherit;
+    }
+    .bd-btn-edit {
+        background-color: #f8fafc;
+        color: #1e293b;
+        border: 1px solid #cbd5e1;
+    }
+    .bd-btn-edit:hover {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        border-color: #93c5fd;
+    }
+    .bd-btn-delete {
+        background-color: #ffffff;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+    }
+    .bd-btn-delete:hover {
+        background-color: #fef2f2;
+        color: #b91c1c;
+        border-color: #fca5a5;
+    }
+
+    .bd-empty {
+        text-align: center;
+        padding: 3rem 1.5rem;
+        color: #64748b;
+        font-size: 0.925rem;
+    }
+</style>
+
+<div class="bd-wrapper">
+    <a href="{% url 'course_detail' course.id %}" class="bd-back">&larr; Back to {{ course.code }}</a>
+
+    <div class="bd-header">
+        <div>
+            <h1>{{ course.code }} — Upload from {{ batch.uploaded_at|date:"d M Y, H:i" }}</h1>
+            <div class="bd-meta">
+                <span class="bd-file-pill">{{ batch.original_filename }}</span>
+                {% if batch.is_active %}
+                    <span class="status-pill status-resolved">Active — students see this</span>
+                {% else %}
+                    <span class="status-pill status-open">Inactive — older version</span>
+                {% endif %}
+                <span class="bd-count-pill">{{ results|length }} student{{ results|length|pluralize }}</span>
+            </div>
+        </div>
+
+        <div class="bd-actions">
+            <a href="{% url 'download_batch_excel' course.id batch.id %}" class="btn-secondary">Download as Excel</a>
+            {% if not batch.is_active %}
+                <form method="post" action="{% url 'batch_activate' course.id batch.id %}"
+                      onsubmit="return confirm('Make this the active result set students see? This will deactivate the current active upload (it is not deleted).');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-secondary">Make this the active upload</button>
+                </form>
+            {% endif %}
+            <form method="post" action="{% url 'batch_delete' course.id batch.id %}"
+                  onsubmit="return confirm('Delete this ENTIRE upload and all {{ results|length }} result(s) in it? This cannot be undone.');">
+                {% csrf_token %}
+                <button type="submit" class="btn-danger">Delete this whole upload</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="bd-card">
+        {% if results %}
+            <div class="bd-toolbar">
+                <input type="text" id="batchSearch" class="bd-search" placeholder="Filter by Reg No or Name..." onkeyup="filterBatchResults()">
+                <span id="batchVisibleCount" class="bd-summary-text">Showing all {{ results|length }}</span>
+            </div>
+
+            <div class="bd-table-wrap">
+                <table class="bd-table" id="batchResultsTable">
+                    <thead>
+                        <tr>
+                            <th>Reg No</th>
+                            <th>Name</th>
+                            {% for col_name, max_score in batch.assessment_columns %}
+                                <th>{{ col_name }}{% if max_score %} <span class="muted">/{{ max_score|floatformat:0 }}</span>{% endif %}</th>
+                            {% endfor %}
+                            <th>CA Score</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in results %}
+                        <tr class="batch-result-row">
+                            <td><span class="bd-reg">{{ result.reg_number }}</span></td>
+                            <td class="bd-name">{{ result.name }}</td>
+                            {% for col_name, max_score in batch.assessment_columns %}
+                                <td class="bd-score-cell">
+                                    {% if max_score %}
+                                        {{ result.scores|get_item:col_name|default_if_none:"—" }}
+                                    {% else %}
+                                        <span class="muted">—</span>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                            <td><span class="bd-ca-badge">{{ result.total_score }}/{{ result.max_total }}</span></td>
+                            <td style="text-align: right;">
+                                <div class="bd-row-actions">
+                                    <a href="{% url 'result_edit' course.id batch.id result.id %}" class="bd-action-btn bd-btn-edit">
+                                        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                        </svg>
+                                        Edit
+                                    </a>
+                                    <form method="post" action="{% url 'result_delete' course.id batch.id result.id %}"
+                                          onsubmit="return confirm('Remove {{ result.reg_number }} from this upload?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="bd-action-btn bd-btn-delete">
+                                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                            Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="bd-empty">No results in this upload.</div>
+        {% endif %}
+    </div>
 </div>
-<p class="subtitle">
-    {{ batch.original_filename }} ·
-    {% if batch.is_active %}
-        <span class="status-pill status-resolved">Active — students see this</span>
-    {% else %}
-        <span class="status-pill status-open">Inactive — older version</span>
-    {% endif %}
-</p>
 
-<div class="action-row">
-    <a href="{% url 'download_batch_excel' course.id batch.id %}" class="btn-secondary">Download as Excel</a>
-    {% if not batch.is_active %}
-    <form method="post" action="{% url 'batch_activate' course.id batch.id %}"
-          onsubmit="return confirm('Make this the active result set students see? This will deactivate the current active upload (it is not deleted).');">
-        {% csrf_token %}
-        <button type="submit" class="btn-secondary">Make this the active upload</button>
-    </form>
-    {% endif %}
-    <form method="post" action="{% url 'batch_delete' course.id batch.id %}"
-          onsubmit="return confirm('Delete this ENTIRE upload and all {{ results|length }} result(s) in it? This cannot be undone.');">
-        {% csrf_token %}
-        <button type="submit" class="btn-danger">Delete this whole upload</button>
-    </form>
-</div>
+<script>
+function filterBatchResults() {
+    const query = (document.getElementById('batchSearch')?.value || '').toLowerCase().trim();
+    const rows = document.querySelectorAll('#batchResultsTable .batch-result-row');
+    let visible = 0;
 
-{% if results %}
-    <table class="data-table">
-        <thead>
-            <tr>
-                <th>Reg No</th>
-                <th>Name</th>
-                {% for col_name, max_score in batch.assessment_columns %}
-                    <th>{{ col_name }}{% if max_score %} <span class="muted">/{{ max_score|floatformat:0 }}</span>{% endif %}</th>
-                {% endfor %}
-                <th>CA Score</th>
-                <th colspan="2"></th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for result in results %}
-            <tr>
-                <td>{{ result.reg_number }}</td>
-                <td>{{ result.name }}</td>
-                {% for col_name, max_score in batch.assessment_columns %}
-                    <td>{% if max_score %}{{ result.scores|get_item:col_name|default_if_none:"—" }}{% else %}<span class="muted">—</span>{% endif %}</td>
-                {% endfor %}
-                <td><strong>{{ result.total_score }}/{{ result.max_total }}</strong></td>
-                <td><a href="{% url 'result_edit' course.id batch.id result.id %}">Edit</a></td>
-                <td>
-                    <form method="post" action="{% url 'result_delete' course.id batch.id result.id %}"
-                          onsubmit="return confirm('Remove {{ result.reg_number }} from this upload?');">
-                        {% csrf_token %}
-                        <button type="submit" class="link-danger">Delete</button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-{% else %}
-    <p>No results in this upload.</p>
-{% endif %}
+    rows.forEach(row => {
+        const regNo = (row.cells[0]?.textContent || '').toLowerCase();
+        const name = (row.cells[1]?.textContent || '').toLowerCase();
+        const matches = !query || regNo.includes(query) || name.includes(query);
+        row.style.display = matches ? '' : 'none';
+        if (matches) visible++;
+    });
 
-<p><a href="{% url 'course_detail' course.id %}">&larr; Back to course</a></p>
+    const counter = document.getElementById('batchVisibleCount');
+    if (counter) {
+        counter.textContent = query ? `Showing ${visible} of ${rows.length}` : `Showing all ${rows.length}`;
+    }
+}
+</script>
 {% endblock %}
