@@ -196,7 +196,7 @@
                                     {% endif %}
                                 </th>
                             {% endfor %}
-                                                    {% if result.batch.group_max %}
+                            {% if result.batch.group_max %}
                                 <th>Group score <span class="mrd-max">/{{ result.batch.group_max|floatformat:"-2" }}</span></th>
                             {% endif %}
                         </tr>
@@ -210,7 +210,7 @@
                                     <td class="mrd-muted">—</td>
                                 {% endif %}
                             {% endfor %}
-                                                    {% if result.batch.group_max %}
+                            {% if result.batch.group_max %}
                                 <td>{% if group_info and group_info.score is not None %}{{ group_info.score|floatformat:"-2" }}{% else %}—{% endif %}</td>
                             {% endif %}
                         </tr>

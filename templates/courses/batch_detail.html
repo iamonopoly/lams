@@ -248,7 +248,6 @@
     <div class="bd-header">
         <div>
             <h1>{{ course.code }} — Upload from {{ batch.uploaded_at|date:"d M Y, H:i" }}</h1>
-            
             <div class="bd-meta">
                 <span class="bd-file-pill">{{ batch.original_filename }}</span>
                 {% if batch.is_active %}
@@ -261,8 +260,8 @@
         </div>
 
         <div class="bd-actions">
-            <a href="{% url 'download_batch_excel' course.id batch.id %}" class="btn-secondary">Download as Excel</a>
             <a href="{% url 'group_scores_page' course.id batch.id %}" class="btn-secondary">Add group score</a>
+            <a href="{% url 'download_batch_excel' course.id batch.id %}" class="btn-secondary">Download as Excel</a>
             {% if not batch.is_active %}
                 <form method="post" action="{% url 'batch_activate' course.id batch.id %}"
                       onsubmit="return confirm('Make this the active result set students see? This will deactivate the current active upload (it is not deleted).');">

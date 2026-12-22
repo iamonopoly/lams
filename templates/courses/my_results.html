@@ -18,7 +18,7 @@
                 {% if result.low_fill_warning %}<span class="result-mini-flag" title="Some scores may be missing">⚠</span>{% endif %}
             </div>
             <p class="result-mini-title">{{ result.course.title }}</p>
-            {% if result.group_info %}<p style="margin:.25rem 0 .75rem;color:#334155;font-size:.9rem;">Group: <strong>{{ result.group_info.name }}</strong></p>{% endif %}
+            {% if result.group_info %}<p class="result-mini-title" style="margin-top:.25rem;">Group: {{ result.group_info.name }}</p>{% endif %}
             <p class="result-mini-score">
                 {{ result.total_score }}<span class="unit">/{{ result.max_total }}</span>
             </p>
