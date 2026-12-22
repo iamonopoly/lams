@@ -47,11 +47,17 @@
                 </span>
                 Dashboard
             </a>
-            <a href="{% url 'course_list' %}" class="sidebar-link {% if '/courses/' in request.path %}is-active{% endif %}">
+            <a href="{% url 'course_list' %}" class="sidebar-link {% if '/courses/' in request.path and '/groups' not in request.path %}is-active{% endif %}">
                 <span class="sidebar-icon">
                     <svg viewBox="0 0 20 20" fill="none"><path d="M3 5.5A1.5 1.5 0 014.5 4H9v12H4.5A1.5 1.5 0 013 14.5v-9z" fill="currentColor" opacity="0.55"/><path d="M17 5.5A1.5 1.5 0 0015.5 4H11v12h4.5a1.5 1.5 0 001.5-1.5v-9z" fill="currentColor"/></svg>
                 </span>
                 Courses
+            </a>
+            <a href="{% url 'group_management' %}" class="sidebar-link {% if '/groups' in request.path %}is-active{% endif %}">
+                <span class="sidebar-icon">
+                    <svg viewBox="0 0 20 20" fill="none"><circle cx="7" cy="7" r="2.6" fill="currentColor" opacity="0.55"/><circle cx="13.5" cy="7.5" r="2.2" fill="currentColor"/><path d="M3 15c.6-2.2 2.2-3.4 4-3.4s3.4 1.2 4 3.4M10.5 15c.5-1.9 1.9-2.9 3.5-2.9s2.9 1 3.5 2.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none"/></svg>
+                </span>
+                Group Management
             </a>
             <a href="{% url 'lecturer_inbox' %}" class="sidebar-link {% if 'inbox' in request.path %}is-active{% endif %}">
                 <span class="sidebar-icon">

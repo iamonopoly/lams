@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Link expired{% endblock %}
+
+{% block content %}
+<div class="form-card">
+    <h1>This link is invalid or has expired</h1>
+    <p>
+        Activation links can only be used once. If you've already activated
+        your account, just log in below. Otherwise, please register again.
+    </p>
+    <p class="form-footer">xi
+
+        <a href="{% url 'student_login' %}">Log in</a> ·
+    </p>
+</div>
+{% endblock %}

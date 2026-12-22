@@ -248,6 +248,7 @@
     <div class="bd-header">
         <div>
             <h1>{{ course.code }} — Upload from {{ batch.uploaded_at|date:"d M Y, H:i" }}</h1>
+            
             <div class="bd-meta">
                 <span class="bd-file-pill">{{ batch.original_filename }}</span>
                 {% if batch.is_active %}
@@ -261,6 +262,7 @@
 
         <div class="bd-actions">
             <a href="{% url 'download_batch_excel' course.id batch.id %}" class="btn-secondary">Download as Excel</a>
+            <a href="{% url 'group_scores_page' course.id batch.id %}" class="btn-secondary">Add group score</a>
             {% if not batch.is_active %}
                 <form method="post" action="{% url 'batch_activate' course.id batch.id %}"
                       onsubmit="return confirm('Make this the active result set students see? This will deactivate the current active upload (it is not deleted).');">
@@ -292,6 +294,7 @@
                             {% for col_name, max_score in batch.assessment_columns %}
                                 <th>{{ col_name }}{% if max_score %} <span class="muted">/{{ max_score|floatformat:0 }}</span>{% endif %}</th>
                             {% endfor %}
+                            {% if batch.group_max %}<th>Group score <span class="muted">/{{ batch.group_max|floatformat:"-2" }}</span></th>{% endif %}
                             <th>CA Score</th>
                             <th style="text-align: right;">Actions</th>
                         </tr>
@@ -299,7 +302,7 @@
                     <tbody>
                         {% for result in results %}
                         <tr class="batch-result-row">
-                            <td><span class="bd-reg">{{ result.reg_number }}</span></td>
+                            <td><span class="bd-reg">{{ result.reg_number }}</span>{% with group_name=group_map|get_item:result.reg_number %}{% if group_name %}<div style="font-size:0.75rem;color:#64748b;font-weight:600;margin-top:2px;">{{ group_name }}</div>{% endif %}{% endwith %}</td>
                             <td class="bd-name">{{ result.name }}</td>
                             {% for col_name, max_score in batch.assessment_columns %}
                                 <td class="bd-score-cell">
@@ -310,6 +313,7 @@
                                     {% endif %}
                                 </td>
                             {% endfor %}
+                            {% if batch.group_max %}<td class="bd-score-cell">{% with gs=reg_group_score|get_item:result.reg_number %}{% if gs %}{{ gs.score|floatformat:"-2" }}{% else %}<span class="muted">—</span>{% endif %}{% endwith %}</td>{% endif %}
                             <td><span class="bd-ca-badge">{{ result.total_score }}/{{ result.max_total }}</span></td>
                             <td style="text-align: right;">
                                 <div class="bd-row-actions">

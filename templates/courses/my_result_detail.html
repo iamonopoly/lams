@@ -160,9 +160,18 @@
         </div>
         <div class="mrd-stat-card">
             <p class="mrd-stat-label">Raw Marks</p>
-            <p class="mrd-stat-value">{{ result.raw_total_score }}<span class="mrd-stat-unit">/{{ result.raw_max_total }}</span></p>
+            <p class="mrd-stat-value">{{ display_raw_total|floatformat:"2" }}<span class="mrd-stat-unit">/{{ display_raw_max|floatformat:"2" }}</span></p>
         </div>
     </div>
+
+    {% if group_info %}
+    <div class="mrd-section">
+        <h2 class="mrd-section-title">Your group</h2>
+        <div class="mrd-table-card" style="padding:1rem 1.25rem;">
+            <p style="margin:0;"><strong>{{ group_info.name }}</strong></p>
+        </div>
+    </div>
+    {% endif %}
 
     {% if result.low_fill_warning %}
         <div class="banner banner-warning mrd-warning">
@@ -187,6 +196,9 @@
                                     {% endif %}
                                 </th>
                             {% endfor %}
+                                                    {% if result.batch.group_max %}
+                                <th>Group score <span class="mrd-max">/{{ result.batch.group_max|floatformat:"-2" }}</span></th>
+                            {% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -198,6 +210,9 @@
                                     <td class="mrd-muted">—</td>
                                 {% endif %}
                             {% endfor %}
+                                                    {% if result.batch.group_max %}
+                                <td>{% if group_info and group_info.score is not None %}{{ group_info.score|floatformat:"-2" }}{% else %}—{% endif %}</td>
+                            {% endif %}
                         </tr>
                     </tbody>
                 </table>

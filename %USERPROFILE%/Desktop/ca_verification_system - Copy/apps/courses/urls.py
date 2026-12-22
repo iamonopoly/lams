@@ -45,6 +45,12 @@ urlpatterns = [
         name="result_delete",
     ),
 
+    path("groups/", views.group_index, name="group_management"),
+    path("<int:course_id>/groups/", views.course_groups, name="course_groups"),
+    path("<int:course_id>/groups/export/", views.group_export, name="group_export"),
+    path("<int:course_id>/results/<int:batch_id>/group-scores/", views.group_scores_page, name="group_scores_page"),
+    path("<int:course_id>/results/<int:batch_id>/group-scores/save/", views.group_scores_save, name="group_scores_save"),
+
     path("my-results/", views.my_results, name="my_results"),
 
     path("all-my-results/", views.all_my_results, name="all_my_results"),

@@ -72,27 +72,37 @@ def workbook_to_bytes(wb):
     buffer.seek(0)
     return buffer
 
-def generate_batch_export(batch):
+GROUP_HEADER = "Group"
+
+
+def generate_batch_export(batch, group_map=None):
     """
     Regenerates an .xlsx from the CURRENT database state of an upload
-    batch — same 3-row structure as the original upload (headers, max
-    scores, data), so this reflects any edits/additions made since the
-    original upload rather than the stale original file (which is never
-    stored — only parsed and discarded). As a bonus, since it matches
-    the exact upload format, this file could be re-uploaded as-is.
+    batch. Same layout as the original upload (headers, max scores, data),
+    so it reflects edits made since upload and can be re-uploaded as-is.
+
+    If the course has saved groups (group_map is not empty), a Group column
+    is inserted directly after Reg No. parse_result_file ignores that column
+    on re-upload, since groups are managed on the Groups page.
     """
     wb = Workbook()
     ws = wb.active
     ws.title = "Results"
 
+    include_group = bool(group_map)
+    lead = ["Reg No"] + ([GROUP_HEADER] if include_group else []) + ["Name"]
     assessment_columns = batch.assessment_columns  # list of [name, max_or_None]
-    ws.append(["Reg No", "Name"] + [name for name, _ in assessment_columns])
-    ws.append(["", ""] + [
+
+    ws.append(lead + [name for name, _ in assessment_columns])
+    ws.append([""] * len(lead) + [
         max_score if max_score is not None else "" for _, max_score in assessment_columns
     ])
 
     for result in batch.results.order_by("reg_number"):
-        row = [result.reg_number, result.name]
+        row = [result.reg_number]
+        if include_group:
+            row.append(group_map.get(result.reg_number, ""))
+        row.append(result.name)
         for col_name, max_score in assessment_columns:
             if max_score is None:
                 row.append("")
@@ -102,6 +112,32 @@ def generate_batch_export(batch):
         ws.append(row)
 
     return wb
+
+
+def generate_group_export(rows):
+    """rows: list of dicts with 'group', 'reg_number', 'name'."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Groups"
+    ws.append([GROUP_HEADER, "Reg No", "Name"])
+    for row in rows:
+        ws.append([row["group"], row["reg_number"], row["name"]])
+    return wb
+
+
+def _drop_group_column(rows):
+    """
+    If the file uses the layout Reg No | Group | Name, remove the Group
+    column from every row so the parser sees the usual Reg No | Name |
+    assessments layout. Groups are not read from the file; the value typed
+    there is ignored.
+    """
+    if not rows or len(rows[0]) < 3:
+        return rows
+    first_three = [str(h).strip() if h is not None else "" for h in rows[0][:3]]
+    if first_three != ["Reg No", GROUP_HEADER, "Name"]:
+        return rows
+    return [tuple(r[:1]) + tuple(r[2:]) for r in rows]
 
 
 # ── Roster parsing ───────────────────────────────────────────────────────
@@ -208,6 +244,8 @@ def parse_result_file(file_obj, known_reg_numbers=None, ca_total=DEFAULT_CA_TOTA
     ws = wb.active
     rows = list(ws.iter_rows(values_only=True))
     rows = [r for r in rows if r is not None and not all(_is_blank(v) for v in r)]
+
+    rows = _drop_group_column(rows)
 
     if len(rows) < 3:
         return [], [], [

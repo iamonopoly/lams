@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} Students — Admin Panel{% endblock %}
+
+{% block content %}
+<style>
+    .acs-wrapper {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 1rem 0 3rem;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #1e293b;
+    }
+    .acs-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #64748b;
+        text-decoration: none;
+        margin-bottom: 1rem;
+    }
+    .acs-back:hover {
+        color: #0f172a;
+    }
+    .acs-header {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1.15rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .acs-eyebrow {
+        margin: 0 0 0.25rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #64748b;
+    }
+    .acs-title-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.65rem;
+        margin-bottom: 0.35rem;
+    }
+    .acs-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #1e40af;
+        background-color: #eff6ff;
+        border: 1px solid #bfdbfe;
+        padding: 0.22rem 0.6rem;
+        border-radius: 6px;
+    }
+    .acs-header h1 {
+        margin: 0;
+        font-size: 1.65rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+    }
+    .acs-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 0.875rem;
+        color: #64748b;
+    }
+    .acs-badge-reg {
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: #047857;
+        background-color: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        padding: 0.2rem 0.6rem;
+        border-radius: 9999px;
+    }
+    .acs-badge-unreg {
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: #b45309;
+        background-color: #fffbeb;
+        border: 1px solid #fde68a;
+        padding: 0.2rem 0.6rem;
+        border-radius: 9999px;
+    }
+
+    .acs-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+        overflow: hidden;
+    }
+    .acs-toolbar {
+        padding: 0.9rem 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+        background-color: #fcfcfd;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .acs-search {
+        width: 100%;
+        max-width: 300px;
+        padding: 0.48rem 0.75rem;
+        font-size: 0.875rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        outline: none;
+        background: #ffffff;
+        box-sizing: border-box;
+    }
+    .acs-search:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .acs-count-text {
+        font-size: 0.85rem;
+        color: #64748b;
+    }
+
+    .acs-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+    .acs-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    .acs-table th {
+        background-color: #f8fafc;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.78rem 1.15rem;
+        border-bottom: 1px solid #e2e8f0;
+        white-space: nowrap;
+    }
+    .acs-table td {
+        padding: 0.82rem 1.15rem;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 0.88rem;
+        vertical-align: middle;
+    }
+    .acs-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+    .acs-table tbody tr:hover {
+        background-color: #f8fafc;
+    }
+
+    .acs-name {
+        font-weight: 600;
+        color: #0f172a;
+    }
+    .acs-reg-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #334155;
+        background-color: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        padding: 0.18rem 0.5rem;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+    .acs-active-yes {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.18rem 0.55rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background-color: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+    }
+    .acs-active-no {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.18rem 0.55rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background-color: #f1f5f9;
+        color: #64748b;
+    }
+    .acs-row-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.45rem;
+        white-space: nowrap;
+    }
+    .acs-row-actions form {
+        margin: 0;
+        display: inline-flex;
+    }
+    .acs-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.34rem 0.65rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1.2;
+        border-radius: 6px;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        font-family: inherit;
+    }
+    .acs-btn-edit {
+        background-color: #f8fafc;
+        color: #1e293b;
+        border: 1px solid #cbd5e1;
+    }
+    .acs-btn-edit:hover {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        border-color: #93c5fd;
+    }
+    .acs-btn-delete {
+        background-color: #ffffff;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+    }
+    .acs-btn-delete:hover {
+        background-color: #fef2f2;
+        color: #b91c1c;
+        border-color: #fca5a5;
+    }
+    .acs-empty {
+        text-align: center;
+        padding: 3rem 1.5rem;
+        color: #64748b;
+        font-size: 0.925rem;
+    }
+</style>
+
+<div class="acs-wrapper">
+    <a href="{% url 'admin_user_list' %}" class="acs-back">&larr; Back to Manage Accounts</a>
+
+    <div class="acs-header">
+        <p class="acs-eyebrow">Administrator &middot; Registered Students</p>
+        <div class="acs-title-row">
+            <span class="acs-code">{{ course.code }}</span>
+            <h1>{{ course.title }}</h1>
+        </div>
+        <div class="acs-meta">
+            <span>Lecturer: {{ course.owner.full_name }}</span>
+            <span class="acs-badge-reg">{{ students|length }} registered</span>
+            {% if unregistered_count > 0 %}
+                <span class="acs-badge-unreg">{{ unregistered_count }} unregistered</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="acs-card">
+        {% if students %}
+            <div class="acs-toolbar">
+                <input type="text" id="acsSearch" class="acs-search" placeholder="Filter by Name, Reg No, or Email..." onkeyup="filterCourseStudents()">
+                <span id="acsVisibleCount" class="acs-count-text">Showing all {{ students|length }}</span>
+            </div>
+
+            <div class="acs-table-wrap">
+                <table class="acs-table" id="acsTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Reg No</th>
+                            <th>Email</th>
+                            <th>Active</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr class="acs-row">
+                            <td class="acs-name">{{ student.full_name }}</td>
+                            <td><span class="acs-reg-mono">{{ student.student_profile.reg_number }}</span></td>
+                            <td>{{ student.email }}</td>
+                            <td>
+                                {% if student.is_active %}
+                                    <span class="acs-active-yes">Active</span>
+                                {% else %}
+                                    <span class="acs-active-no">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align: right;">
+                                <div class="acs-row-actions">
+                                    <a href="{% url 'admin_user_edit' student.id %}" class="acs-btn acs-btn-edit">Edit</a>
+                                    <form method="post" action="{% url 'admin_user_delete' student.id %}"
+                                          onsubmit="return confirm('Delete {{ student.email }}? Their comment history on this and other courses will also be removed. Roster entries and published results stay intact. This cannot be undone.');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="acs-btn acs-btn-delete">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="acs-empty">
+                No students on this course have registered an account yet.
+                {% if unregistered_count > 0 %}
+                    <br>{{ unregistered_count }} student{{ unregistered_count|pluralize }} on the roster still haven't registered.
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function filterCourseStudents() {
+    const query = (document.getElementById('acsSearch')?.value || '').toLowerCase().trim();
+    const rows = document.querySelectorAll('#acsTable .acs-row');
+    let visible = 0;
+
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        const matches = !query || text.includes(query);
+        row.style.display = matches ? '' : 'none';
+        if (matches) visible++;
+    });
+
+    const counter = document.getElementById('acsVisibleCount');
+    if (counter) {
+        counter.textContent = query ? `Showing ${visible} of ${rows.length}` : `Showing all ${rows.length}`;
+    }
+}
+</script>
+{% endblock %}

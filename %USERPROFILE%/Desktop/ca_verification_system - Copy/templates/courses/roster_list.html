@@ -1,0 +1,569 @@
+{% extends "base.html" %}
+{% block title %}Roster — {{ course.code }}{% endblock %}
+
+{% block content %}
+<style>
+    .roster-wrapper {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 1rem 0 3rem;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #1e293b;
+    }
+
+    /* Breadcrumb */
+    .breadcrumb-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #64748b;
+        text-decoration: none;
+        margin-bottom: 1rem;
+        transition: color 0.15s ease;
+    }
+    .breadcrumb-link:hover {
+        color: #0f172a;
+    }
+
+    /* Header */
+    .roster-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .roster-title-group {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .roster-title-group h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+    }
+    .count-badge {
+        background-color: #e2e8f0;
+        color: #334155;
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+    }
+
+    /* Primary Buttons */
+    .roster-actions {
+        display: flex;
+        gap: 0.65rem;
+    }
+    .btn-modern {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.55rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        border-radius: 8px;
+        text-decoration: none;
+        transition: all 0.15s ease;
+        cursor: pointer;
+    }
+    .btn-modern-secondary {
+        background-color: #ffffff;
+        color: #1e293b;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .btn-modern-secondary:hover {
+        background-color: #f8fafc;
+        border-color: #94a3b8;
+    }
+    .btn-modern-primary {
+        background-color: #1d4ed8;
+        color: #ffffff;
+        border: 1px solid #1d4ed8;
+        box-shadow: 0 1px 2px rgba(29, 78, 216, 0.2);
+    }
+    .btn-modern-primary:hover {
+        background-color: #1e40af;
+    }
+
+    /* Main Card */
+    .roster-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+        overflow: hidden;
+    }
+
+    /* Toolbar / Search & Bulk Bar */
+    .roster-toolbar {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+        background-color: #fcfcfd;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+    }
+    .toolbar-left {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+        flex: 1;
+    }
+    .search-box {
+        position: relative;
+        width: 100%;
+        max-width: 320px;
+    }
+    .search-box svg {
+        position: absolute;
+        left: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        pointer-events: none;
+    }
+    .search-input {
+        width: 100%;
+        padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+        font-size: 0.875rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        box-sizing: border-box;
+        background: #ffffff;
+    }
+    .search-input:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .bulk-bar {
+        display: none;
+        align-items: center;
+        gap: 0.5rem;
+        background-color: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1e40af;
+        padding: 0.35rem 0.75rem;
+        border-radius: 8px;
+        font-size: 0.825rem;
+        font-weight: 600;
+    }
+    .bulk-bar.active {
+        display: inline-flex;
+    }
+    .bulk-btn {
+        background: #ffffff;
+        color: #1e3a8a;
+        border: 1px solid #93c5fd;
+        border-radius: 6px;
+        padding: 0.25rem 0.6rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .bulk-btn:hover {
+        background: #dbeafe;
+    }
+    .bulk-btn-clear {
+        background: transparent;
+        border: none;
+        color: #3b82f6;
+        text-decoration: underline;
+        padding: 0.25rem 0.35rem;
+    }
+
+    /* Table */
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+    }
+    .modern-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    .modern-table th {
+        background-color: #f8fafc;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.85rem 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .modern-table td {
+        padding: 0.9rem 1.25rem;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 0.9rem;
+        vertical-align: middle;
+    }
+    .modern-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+    .modern-table tbody tr:hover {
+        background-color: #f8fafc;
+    }
+    .modern-table tbody tr.selected-row {
+        background-color: #f0f9ff;
+    }
+
+    .row-checkbox, #selectAll {
+        width: 16px;
+        height: 16px;
+        accent-color: #1d4ed8;
+        cursor: pointer;
+    }
+
+    /* Cell Typography & Badges */
+    .reg-badge {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #334155;
+        background-color: #f1f5f9;
+        padding: 0.25rem 0.55rem;
+        border-radius: 6px;
+        border: 1px solid #e2e8f0;
+        white-space: nowrap;
+    }
+    .student-name {
+        font-weight: 600;
+        color: #0f172a;
+    }
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.22rem 0.6rem;
+        border-radius: 9999px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .status-recorded {
+        background-color: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+    }
+    .status-pending {
+        background-color: #fffbeb;
+        color: #b45309;
+        border: 1px solid #fde68a;
+    }
+    .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background-color: currentColor;
+    }
+    .date-text {
+        color: #64748b;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+
+    /* Row Actions */
+    .row-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .action-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.35rem 0.7rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        border-radius: 6px;
+        text-decoration: none;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        background: transparent;
+        white-space: nowrap;
+    }
+    .action-result {
+        background-color: #ecfdf5;
+        color: #047857;
+        border-color: #a7f3d0;
+    }
+    .action-result:hover {
+        background-color: #d1fae5;
+    }
+    .action-edit {
+        background-color: #f8fafc;
+        color: #334155;
+        border-color: #e2e8f0;
+    }
+    .action-edit:hover {
+        background-color: #f1f5f9;
+        border-color: #cbd5e1;
+    }
+    .action-delete {
+        color: #dc2626;
+        padding: 0.35rem 0.55rem;
+    }
+    .action-delete:hover {
+        background-color: #fef2f2;
+        border-color: #fecaca;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 1.5rem;
+    }
+    .empty-state h3 {
+        margin: 0 0 0.5rem;
+        font-size: 1.125rem;
+        color: #0f172a;
+    }
+    .empty-state p {
+        margin: 0 0 1.5rem;
+        color: #64748b;
+        font-size: 0.925rem;
+    }
+</style>
+
+<div class="roster-wrapper">
+    <!-- Top Back Link -->
+    <a href="{% url 'course_detail' course.id %}" class="breadcrumb-link">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+        </svg>
+        Back to {{ course.code }}
+    </a>
+
+    <!-- Page Header -->
+    <div class="roster-header">
+        <div class="roster-title-group">
+            <h1>Roster — {{ course.code }}</h1>
+            {% if roster %}
+                <span class="count-badge">{{ roster|length }} student{{ roster|length|pluralize }}</span>
+            {% endif %}
+        </div>
+
+        <div class="roster-actions">
+            <a href="{% url 'roster_quick_add' course.id %}" class="btn-modern btn-modern-secondary">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add one student
+            </a>
+            <a href="{% url 'roster_upload' course.id %}" class="btn-modern btn-primary btn-inline">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+                Upload more
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Card -->
+    <div class="roster-card">
+        {% if roster %}
+            <!-- Search & Bulk Action Toolbar -->
+            <div class="roster-toolbar">
+                <div class="toolbar-left">
+                    <div class="search-box">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input type="text" id="rosterSearch" class="search-input" placeholder="Search by Reg No, Name, or status..." onkeyup="filterRoster()">
+                    </div>
+
+                    <div id="bulkBar" class="bulk-bar">
+                        <span id="selectedCount">0 selected</span>
+                        <button type="button" class="bulk-btn" onclick="copySelectedRegNos()">Copy Reg Nos</button>
+                        <button type="button" class="bulk-btn bulk-btn-clear" onclick="clearSelection()">Clear</button>
+                    </div>
+                </div>
+
+                <span id="visibleCount" class="date-text">Showing all {{ roster|length }}</span>
+            </div>
+
+            <!-- Student Table -->
+            <div class="table-responsive">
+                <table class="modern-table" id="rosterTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;">
+                                <input type="checkbox" id="selectAll" title="Select all visible rows" onchange="toggleSelectAll(this)">
+                            </th>
+                            <th>Reg No</th>
+                            <th>Student Name</th>
+                            <th>Result Status</th>
+                            <th>Added</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in roster %}
+                        <tr class="roster-row" data-id="{{ entry.id }}" data-reg="{{ entry.reg_number }}">
+                            <td>
+                                <input type="checkbox" class="row-checkbox" onchange="updateSelectionState()">
+                            </td>
+                            <td>
+                                <span class="reg-badge">{{ entry.reg_number }}</span>
+                                {% if entry.group_name %}<div style="font-size:0.75rem;color:#64748b;font-weight:600;margin-top:3px;">{{ entry.group_name }}</div>{% endif %}
+                            </td>
+                            <td class="student-name">{{ entry.name }}</td>
+                            <td>
+                                {% if entry.has_result or entry.result %}
+                                    <span class="status-pill status-recorded">
+                                        <span class="status-dot"></span>
+                                        Result added
+                                    </span>
+                                {% else %}
+                                    <span class="status-pill status-pending">
+                                        <span class="status-dot"></span>
+                                        No result yet
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="date-text">{{ entry.added_at|date:"d M Y" }}</td>
+                            <td>
+                                <div class="row-actions">
+                                    <a href="{% url 'result_quick_add' course.id entry.id %}" class="action-pill action-result">
+                                        + Add result
+                                    </a>
+                                    <a href="{% url 'roster_edit' course.id entry.id %}" class="action-pill action-edit">
+                                        Edit
+                                    </a>
+                                    <form method="post" action="{% url 'roster_delete' course.id entry.id %}" style="margin: 0;"
+                                          onsubmit="return confirm('Remove {{ entry.reg_number }} from this roster? This does not delete their account or past results.');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="action-pill action-delete" title="Remove student">
+                                            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <!-- Empty State -->
+            <div class="empty-state">
+                <h3>No students on this roster yet</h3>
+                <p>Get started by adding a single student or bulk-uploading your class list.</p>
+                <div class="roster-actions" style="justify-content: center;">
+                    <a href="{% url 'roster_quick_add' course.id %}" class="btn-modern btn-modern-secondary">+ Add one student</a>
+                    <a href="{% url 'roster_upload' course.id %}" class="btn-modern btn-primary btn-inline">Upload roster</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function filterRoster() {
+    const query = document.getElementById('rosterSearch').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('#rosterTable .roster-row');
+    let visible = 0;
+
+    rows.forEach(row => {
+        const regNo = row.cells[1].textContent.toLowerCase();
+        const name = row.cells[2].textContent.toLowerCase();
+        const status = row.cells[3].textContent.toLowerCase();
+        const matches = !query || regNo.includes(query) || name.includes(query) || status.includes(query);
+        row.style.display = matches ? '' : 'none';
+        if (matches) visible++;
+    });
+
+    const counter = document.getElementById('visibleCount');
+    if (counter) {
+        counter.textContent = query ? `Showing ${visible} of ${rows.length}` : `Showing all ${rows.length}`;
+    }
+    syncSelectAllCheckbox();
+}
+
+function updateSelectionState() {
+    const rows = document.querySelectorAll('#rosterTable .roster-row');
+    let selectedCount = 0;
+
+    rows.forEach(row => {
+        const cb = row.querySelector('.row-checkbox');
+        const isChecked = cb && cb.checked;
+        row.classList.toggle('selected-row', isChecked);
+        if (isChecked) selectedCount++;
+    });
+
+    const bulkBar = document.getElementById('bulkBar');
+    const countLabel = document.getElementById('selectedCount');
+    if (bulkBar && countLabel) {
+        bulkBar.classList.toggle('active', selectedCount > 0);
+        countLabel.textContent = `${selectedCount} selected`;
+    }
+    syncSelectAllCheckbox();
+}
+
+function syncSelectAllCheckbox() {
+    const selectAll = document.getElementById('selectAll');
+    if (!selectAll) return;
+
+    const visibleCheckboxes = Array.from(document.querySelectorAll('#rosterTable .roster-row'))
+        .filter(row => row.style.display !== 'none')
+        .map(row => row.querySelector('.row-checkbox'));
+
+    if (visibleCheckboxes.length === 0) {
+        selectAll.checked = false;
+        selectAll.indeterminate = false;
+        return;
+    }
+
+    const checkedCount = visibleCheckboxes.filter(cb => cb.checked).length;
+    selectAll.checked = checkedCount === visibleCheckboxes.length;
+    selectAll.indeterminate = checkedCount > 0 && checkedCount < visibleCheckboxes.length;
+}
+
+function toggleSelectAll(masterCb) {
+    document.querySelectorAll('#rosterTable .roster-row').forEach(row => {
+        if (row.style.display !== 'none') {
+            const cb = row.querySelector('.row-checkbox');
+            if (cb) cb.checked = masterCb.checked;
+        }
+    });
+    updateSelectionState();
+}
+
+function clearSelection() {
+    document.querySelectorAll('#rosterTable .row-checkbox').forEach(cb => {
+        cb.checked = false;
+    });
+    updateSelectionState();
+}
+
+function copySelectedRegNos() {
+    const regs = Array.from(document.querySelectorAll('#rosterTable .roster-row'))
+        .filter(row => row.querySelector('.row-checkbox')?.checked)
+        .map(row => row.dataset.reg);
+
+    if (!regs.length) return;
+    navigator.clipboard?.writeText(regs.join('\n')).then(() => {
+        alert(`Copied ${regs.length} registration number(s) to clipboard.`);
+    });
+}
+</script>
+{% endblock %}

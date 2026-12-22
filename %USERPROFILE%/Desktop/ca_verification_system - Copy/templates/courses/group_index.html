@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Group Management{% endblock %}
+
+{% block content %}
+<div class="gm-wrap">
+    <h1>Group management</h1>
+    <div class="gm-sub">Create and manage student groups for each of your courses.</div>
+
+    {% for row in rows %}
+        <div class="gm-card gm-course-row">
+            <div>
+                <strong>{{ row.course.code }}</strong> — {{ row.course.title }}
+                <div class="gm-muted">
+                    {{ row.course.semester }} · {{ row.student_count }} on roster ·
+                    {% if row.group_set %}{{ row.group_set.num_groups }} groups saved{% else %}No groups yet{% endif %}
+                </div>
+            </div>
+            <a href="{% url 'course_groups' row.course.id %}" class="gm-btn gm-btn-primary">Manage groups</a>
+        </div>
+    {% empty %}
+        <div class="gm-card">
+            You don't have any courses yet. <a href="{% url 'course_create' %}">Create a course</a> first.
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

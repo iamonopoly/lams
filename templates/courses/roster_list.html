@@ -420,7 +420,10 @@
                             <td>
                                 <input type="checkbox" class="row-checkbox" onchange="updateSelectionState()">
                             </td>
-                            <td><span class="reg-badge">{{ entry.reg_number }}</span></td>
+                            <td>
+                                <span class="reg-badge">{{ entry.reg_number }}</span>
+                                {% if entry.group_name %}<div style="font-size:0.75rem;color:#64748b;font-weight:600;margin-top:3px;">{{ entry.group_name }}</div>{% endif %}
+                            </td>
                             <td class="student-name">{{ entry.name }}</td>
                             <td>
                                 {% if entry.has_result or entry.result %}

@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }}{% endblock %}
+
+{% block content %}
+<style>
+    .cd-wrapper {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 1rem 0 3rem;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #1e293b;
+    }
+
+    .cd-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #64748b;
+        text-decoration: none;
+        margin-bottom: 1rem;
+    }
+    .cd-back:hover {
+        color: #0f172a;
+    }
+
+    .cd-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        margin-bottom: 1.75rem;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .cd-code-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.45rem;
+    }
+    .cd-code-badge {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #1e40af;
+        background-color: #eff6ff;
+        border: 1px solid #bfdbfe;
+        padding: 0.2rem 0.6rem;
+        border-radius: 6px;
+    }
+    .cd-meta-pill {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #475569;
+        background-color: #f1f5f9;
+        padding: 0.2rem 0.65rem;
+        border-radius: 9999px;
+    }
+    .cd-header h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+    }
+
+    .cd-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 2.25rem;
+    }
+    .cd-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1.35rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1.15rem;
+    }
+    .cd-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+    .cd-card h2 {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .cd-stat-pill {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #334155;
+        background-color: #f1f5f9;
+        padding: 0.22rem 0.65rem;
+        border-radius: 9999px;
+    }
+    .cd-card-desc {
+        margin: 0;
+        font-size: 0.9rem;
+        color: #475569;
+        line-height: 1.45;
+    }
+    .cd-card-desc a {
+        font-weight: 600;
+        color: #1d4ed8;
+        text-decoration: none;
+    }
+    .cd-card-desc a:hover {
+        text-decoration: underline;
+    }
+
+    .cd-btn-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        padding-top: 0.85rem;
+        border-top: 1px solid #f1f5f9;
+    }
+    .cd-btn-group .btn-primary,
+    .cd-btn-group .btn-secondary {
+        margin: 0;
+    }
+
+    .cd-history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.85rem;
+    }
+    .cd-history-header h2 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .cd-table-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+        overflow: hidden;
+    }
+    .cd-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+    .cd-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    .cd-table th {
+        background-color: #f8fafc;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.8rem 1.15rem;
+        border-bottom: 1px solid #e2e8f0;
+        white-space: nowrap;
+    }
+    .cd-table td {
+        padding: 0.85rem 1.15rem;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 0.88rem;
+        vertical-align: middle;
+    }
+    .cd-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+    .cd-table tbody tr:hover {
+        background-color: #f8fafc;
+    }
+    .cd-file-name {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #0f172a;
+    }
+    .cd-num-ok {
+        font-weight: 600;
+        color: #047857;
+    }
+    .cd-num-warn {
+        font-weight: 600;
+        color: #b45309;
+    }
+    .cd-active-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 9999px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        background-color: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+        white-space: nowrap;
+    }
+    .cd-inactive-text {
+        color: #94a3b8;
+        font-weight: 600;
+    }
+    .cd-view-link {
+        font-weight: 600;
+        color: #1d4ed8;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+    .cd-view-link:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<div class="cd-wrapper">
+    <a href="{% url 'course_list' %}" class="cd-back">&larr; Back to My Courses</a>
+
+    <div class="cd-header">
+        <div>
+            <div class="cd-code-row">
+                <span class="cd-code-badge">{{ course.code }}</span>
+                <span class="cd-meta-pill">{{ course.semester }}</span>
+                {% if course.ca_total_weight %}
+                    <span class="cd-meta-pill">CA out of {{ course.ca_total_weight }}</span>
+                {% endif %}
+            </div>
+            <h1>{{ course.title }}</h1>
+        </div>
+
+        <a href="{% url 'course_edit' course.id %}" class="btn-secondary">Edit course</a>
+        <a href="{% url 'course_groups' course.id %}" class="btn-secondary">Manage groups</a>
+    </div>
+
+    <div class="cd-grid">
+        <div class="cd-card">
+            <div>
+                <div class="cd-card-top">
+                    <h2>Roster</h2>
+                    <span class="cd-stat-pill">{{ roster_count }} student{{ roster_count|pluralize }}</span>
+                </div>
+                <p class="cd-card-desc">
+                    <a href="{% url 'roster_list' course.id %}">View &amp; manage roster</a> for this course, or add students individually or via spreadsheet.
+                </p>
+            </div>
+
+            <div class="cd-btn-group">
+                <a href="{% url 'roster_upload' course.id %}" class="btn-primary btn-inline">Upload roster</a>
+                <a href="{% url 'roster_quick_add' course.id %}" class="btn-secondary">+ Add one student</a>
+                <a href="{% url 'roster_template_download' %}" class="btn-secondary">Download roster template</a>
+            </div>
+        </div>
+
+        <div class="cd-card">
+            <div>
+                <div class="cd-card-top">
+                    <h2>CA Results</h2>
+                    <span class="cd-stat-pill">{{ batches|length }} upload{{ batches|length|pluralize }}</span>
+                </div>
+                <p class="cd-card-desc">
+                    Upload continuous assessment sheets to scale scores and publish the active result set to students.
+                </p>
+            </div>
+
+            <div class="cd-btn-group">
+                <a href="{% url 'result_upload' course.id %}" class="btn-primary btn-inline">Upload results</a>
+                <a href="{% url 'result_template_download' %}" class="btn-secondary">Download results template</a>
+            </div>
+        </div>
+    </div>
+
+    {% if batches %}
+        <div class="cd-history-header">
+            <h2>Upload history</h2>
+        </div>
+        <div class="cd-table-card">
+            <div class="cd-table-wrap">
+                <table class="cd-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>File</th>
+                            <th>Accepted</th>
+                            <th>Rejected</th>
+                            <th>Active</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for batch in batches %}
+                        <tr>
+                            <td>{{ batch.uploaded_at|date:"d M Y, H:i" }}</td>
+                            <td><span class="cd-file-name">{{ batch.original_filename }}</span></td>
+                            <td><span class="cd-num-ok">{{ batch.accepted_row_count }}</span></td>
+                            <td>
+                                {% if batch.rejected_row_count %}
+                                    <span class="cd-num-warn">{{ batch.rejected_row_count }}</span>
+                                {% else %}
+                                    <span>{{ batch.rejected_row_count }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if batch.is_active %}
+                                    <span class="cd-active-badge">Active</span>
+                                {% else %}
+                                    <span class="cd-inactive-text">&mdash;</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align: right;">
+                                <a href="{% url 'batch_detail' course.id batch.id %}" class="cd-view-link">View / Edit &rarr;</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

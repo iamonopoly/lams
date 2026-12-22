@@ -11,7 +11,22 @@ from apps.accounts.models import PreRegisteredStudent, User
 
 from . import excel_utils
 from .forms import CourseForm, ExcelUploadForm, ResultEditForm, RosterEditForm
-from .models import Course, CourseRoster, Result, UploadBatch
+from .models import Course, CourseRoster, GroupMembership, GroupScore, GroupSet, Result, UploadBatch
+from .grouping import (
+    distribute_by_size,
+    get_group_map,
+    group_sections,
+    group_summary,
+    compute_result_total,
+    course_ca_total,
+    refresh_batch_totals,
+    refresh_course_totals,
+    parse_group_input,
+    parse_manual_groups,
+    save_arrangement,
+    group_contribution,
+    student_group_info,
+)
 
 from .forms import CourseForm, ExcelUploadForm, QuickAddStudentForm, ResultEditForm, RosterEditForm
 
@@ -265,6 +280,9 @@ def my_results(request):
         .select_related("course")
         .order_by("-course__created_at")
     )
+    results = list(results)
+    for result in results:
+        result.group_info = student_group_info(result)
     return render(request, "courses/my_results.html", {"results": results})
 
 
@@ -276,6 +294,9 @@ def all_my_results(request):
         .select_related("course")
         .order_by("-course__created_at")
     )
+    results = list(results)
+    for result in results:
+        result.group_info = student_group_info(result)
     return render(request, "courses/all_my_results.html", {"results": results})
 
 @role_required(User.Role.STUDENT)
@@ -286,7 +307,17 @@ def my_result_detail(request, result_id):
     result = get_object_or_404(Result, pk=result_id, batch__is_active=True)
     if result.reg_number != request.user.student_profile.reg_number:
         raise PermissionDenied("This result doesn't belong to you.")
-    return render(request, "courses/my_result_detail.html", {"result": result})
+    group_score, group_max = group_contribution(result.course, result.batch, result.reg_number)
+    return render(
+        request,
+        "courses/my_result_detail.html",
+        {
+            "result": result,
+            "group_info": student_group_info(result),
+            "display_raw_total": float(result.raw_total_score) + group_score,
+            "display_raw_max": float(result.raw_max_total) + group_max,
+        },
+    )
 
 
 
@@ -306,7 +337,10 @@ def roster_list(request, course_id):
         batch__is_active=True,
         reg_number=OuterRef("reg_number"),
     )
-    roster = course.roster.annotate(has_result=Exists(active_results))
+    roster = list(course.roster.annotate(has_result=Exists(active_results)))
+    group_map = get_group_map(course)
+    for entry in roster:
+        entry.group_name = group_map.get(entry.reg_number, "")
     return render(request, "courses/roster_list.html", {"course": course, "roster": roster})
 
 
@@ -342,6 +376,7 @@ def roster_delete(request, course_id, roster_id):
     if request.method == "POST":
         reg_number = entry.reg_number
         entry.delete()
+        GroupMembership.objects.filter(group_set__course=course, reg_number=reg_number).delete()
         messages.success(request, f"Removed {reg_number} from the roster.")
 
     return redirect("roster_list", course_id=course.id)
@@ -419,8 +454,8 @@ def result_quick_add(request, course_id, roster_id):
                     filled_count += 1
 
             raw_max = sum(Decimal(str(m)) for _, m in active_columns)
-            total_score = (
-                round(float(raw_total) / float(raw_max) * ca_total, 1) if raw_max else 0
+            total_score, _ = compute_result_total(
+                course, active_batch, roster_entry.reg_number, raw_total, raw_max
             )
             low_fill_threshold = min(3, len(active_columns))
             low_fill_warning = filled_count < low_fill_threshold
@@ -459,10 +494,19 @@ def batch_detail(request, course_id, batch_id):
     course = _get_owned_course_or_403(request, course_id)
     batch = get_object_or_404(UploadBatch, pk=batch_id, course=course)
     results = batch.results.all()
+    group_map, reg_group_score, group_rows = group_summary(course, batch)
     return render(
         request,
         "courses/batch_detail.html",
-        {"course": course, "batch": batch, "results": results},
+        {
+            "course": course,
+            "batch": batch,
+            "results": results,
+            "group_map": group_map,
+            "reg_group_score": reg_group_score,
+            "group_rows": group_rows,
+            "ca_total": course_ca_total(course),
+        },
     )
 
 @role_required(User.Role.LECTURER)
@@ -473,7 +517,7 @@ def download_batch_excel(request, course_id, batch_id):
     course = _get_owned_course_or_403(request, course_id)
     batch = get_object_or_404(UploadBatch, pk=batch_id, course=course)
 
-    wb = excel_utils.generate_batch_export(batch)
+    wb = excel_utils.generate_batch_export(batch, group_map=get_group_map(course))
     buffer = excel_utils.workbook_to_bytes(wb)
 
     filename = f"{course.code}_results_{batch.uploaded_at:%Y%m%d_%H%M}.xlsx"
@@ -556,10 +600,8 @@ def result_edit(request, course_id, batch_id, result_id):
             result.scores = scores
             result.raw_total_score = raw_total
             result.raw_max_total = raw_max
-            result.total_score = (
-                round(float(raw_total) / float(raw_max) * float(result.max_total), 1)
-                if raw_max
-                else 0
+            result.total_score, _ = compute_result_total(
+                course, batch, result.reg_number, raw_total, raw_max
             )
             low_fill_threshold = min(3, len(active_columns))
             result.low_fill_warning = filled_count < low_fill_threshold
@@ -593,3 +635,373 @@ def result_delete(request, course_id, batch_id, result_id):
         messages.success(request, f"Removed {reg_number} from this upload.")
 
     return redirect("batch_detail", course_id=course.id, batch_id=batch.id)
+
+
+# ── Student groups ───────────────────────────────────────────────────────
+
+def _draft_key(course):
+    return f"group_draft_{course.id}"
+
+
+def _roster_names(course):
+    return dict(course.roster.values_list("reg_number", "name"))
+
+
+def _draft_labels(draft):
+    """The session stores dict keys as strings; turn them back into group numbers."""
+    return {int(k): v for k, v in draft.get("labels", {}).items() if v}
+
+
+def _build_random_draft(request, course, members, group_size):
+    roster = _roster_names(course)
+    if not roster:
+        messages.error(request, "This course has no students on its roster yet. Upload or add the roster first.")
+        return False
+
+    on_roster = [m for m in members if m in roster]
+    not_listed = [m for m in members if m not in roster]
+    if not on_roster:
+        messages.error(request, "None of these registration numbers are on this course's roster.")
+        return False
+    if not 1 <= group_size <= len(on_roster):
+        messages.error(request, f"People per group must be between 1 and {len(on_roster)} for {len(on_roster)} students.")
+        return False
+
+    assignments, num_groups = distribute_by_size(on_roster, group_size)
+    request.session[_draft_key(course)] = {
+        "mode": "random",
+        "num_groups": num_groups,
+        "group_size": group_size,
+        "members": on_roster,
+        "assignments": assignments,
+        "labels": {},
+    }
+    if not_listed:
+        messages.warning(
+            request,
+            f"{len(not_listed)} registration number(s) are not on this course's roster and were left out: "
+            f"{', '.join(not_listed)}.",
+        )
+    return True
+
+
+def _groups_generate_random(request, course):
+    try:
+        group_size = int(request.POST.get("group_size", ""))
+    except ValueError:
+        messages.error(request, "Enter the number of people per group as a whole number.")
+        return
+
+    members, errors = parse_group_input(request.POST.get("random_input", ""))
+    if errors:
+        for error in errors:
+            messages.error(request, error)
+        return
+    if not members:
+        messages.error(request, "Enter at least one registration number or range.")
+        return
+
+    if _build_random_draft(request, course, members, group_size):
+        messages.success(request, "Random groups created as a draft. Review them below, then save.")
+
+
+def _groups_generate_manual(request, course):
+    groups, errors = parse_manual_groups(request.POST.get("manual_input", ""))
+    if errors:
+        for error in errors:
+            messages.error(request, error)
+        return
+    if not groups:
+        messages.error(request, "Paste at least one group.")
+        return
+
+    roster = _roster_names(course)
+    if not roster:
+        messages.error(request, "This course has no students on its roster yet. Upload or add the roster first.")
+        return
+
+    kept = []        # (label, [on-roster members]) for each group that has someone on the roster
+    not_listed = []
+    for group in groups:
+        on_roster = [m for m in group["members"] if m in roster]
+        not_listed.extend(m for m in group["members"] if m not in roster)
+        if on_roster:
+            kept.append((group["label"], on_roster))
+
+    if not kept:
+        messages.error(request, "None of the students in these groups are on this course's roster.")
+        return
+
+    assignments = {}
+    labels = {}
+    names_seen = set()
+    for number, (label, members) in enumerate(kept, start=1):
+        name = label or f"Group {number}"
+        if name in names_seen:
+            messages.error(request, f"Two groups are both called '{name}'. Give each group a different name.")
+            return
+        names_seen.add(name)
+        if label:
+            labels[number] = label
+        for reg in members:
+            if reg in assignments:
+                messages.error(request, f"{reg} appears in more than one group. Each student can only be in one group.")
+                return
+            assignments[reg] = number
+
+    request.session[_draft_key(course)] = {
+        "mode": "manual",
+        "num_groups": len(kept),
+        "group_size": None,
+        "members": list(assignments),
+        "assignments": assignments,
+        "labels": {str(k): v for k, v in labels.items()},
+    }
+    if not_listed:
+        messages.warning(
+            request,
+            f"{len(not_listed)} registration number(s) are not on this course's roster and were left out: "
+            f"{', '.join(not_listed)}.",
+        )
+    messages.success(request, f"{len(kept)} group(s) created as a draft. Review them below, then save.")
+
+
+def _groups_regenerate(request, course):
+    draft = request.session.get(_draft_key(course))
+    if draft:
+        if draft["mode"] != "random":
+            messages.error(request, "Manual groups can't be regenerated. Paste your groups again to change them.")
+            return
+        members, group_size = draft["members"], draft["group_size"]
+    else:
+        group_set = GroupSet.objects.filter(course=course).first()
+        if group_set is None:
+            messages.error(request, "There are no groups to regenerate yet.")
+            return
+        if group_set.mode != "random" or not group_set.group_size:
+            messages.error(request, "Manual groups can't be regenerated. Paste your groups again to change them.")
+            return
+        members = list(group_set.memberships.values_list("reg_number", flat=True))
+        group_size = group_set.group_size
+
+    if _build_random_draft(request, course, members, group_size):
+        messages.success(request, "A new random arrangement was generated. Save it to keep it.")
+
+
+def _groups_save(request, course):
+    key = _draft_key(course)
+    draft = request.session.get(key)
+    if not draft:
+        messages.error(request, "There is no draft to save. Create groups first.")
+        return
+
+    _, changed = save_arrangement(
+        course,
+        request.user,
+        mode=draft["mode"],
+        num_groups=draft["num_groups"],
+        group_size=draft["group_size"],
+        assignments=draft["assignments"],
+        labels=_draft_labels(draft),
+    )
+    request.session.pop(key, None)
+    if changed:
+        refresh_course_totals(course)
+        messages.success(
+            request,
+            "Groups saved. Group scores from earlier uploads were cleared because the groups changed; "
+            "enter them again on each upload.",
+        )
+    else:
+        messages.success(request, "Groups saved. They are unchanged, so existing group scores are kept.")
+
+
+def _render_group_page(request, course):
+    names = _roster_names(course)
+    group_set = GroupSet.objects.filter(course=course).first()
+    draft = request.session.get(_draft_key(course))
+
+    if draft:
+        mode = "draft"
+        sections = group_sections(draft["assignments"], draft["num_groups"], names, _draft_labels(draft))
+        num_groups = draft["num_groups"]
+        group_size = draft["group_size"]
+        is_random = draft["mode"] == "random"
+        student_total = len(draft["members"])
+    elif group_set:
+        mode = "saved"
+        memberships = list(group_set.memberships.all())
+        assignments = {m.reg_number: m.group_number for m in memberships}
+        labels = {m.group_number: m.group_label for m in memberships if m.group_label}
+        sections = group_sections(assignments, group_set.num_groups, names, labels)
+        num_groups = group_set.num_groups
+        group_size = group_set.group_size
+        is_random = group_set.mode == "random"
+        student_total = len(assignments)
+    else:
+        mode = "empty"
+        sections = []
+        num_groups = None
+        group_size = None
+        is_random = True
+        student_total = 0
+
+    return render(
+        request,
+        "courses/group_manage.html",
+        {
+            "course": course,
+            "mode": mode,
+            "sections": sections,
+            "num_groups": num_groups,
+            "group_size": group_size,
+            "is_random": is_random,
+            "student_total": student_total,
+            "saved": group_set,
+            "roster_count": len(names),
+        },
+    )
+
+
+@role_required(User.Role.LECTURER)
+def group_index(request):
+    """Lists the lecturer's courses with their grouping status."""
+    rows = []
+    for course in Course.objects.filter(owner=request.user):
+        rows.append({
+            "course": course,
+            "group_set": GroupSet.objects.filter(course=course).first(),
+            "student_count": course.roster.count(),
+        })
+    return render(request, "courses/group_index.html", {"rows": rows})
+
+
+@role_required(User.Role.LECTURER)
+def course_groups(request, course_id):
+    course = _get_owned_course_or_403(request, course_id)
+
+    if request.method == "POST":
+        action = request.POST.get("action", "")
+        if action == "generate_random":
+            _groups_generate_random(request, course)
+        elif action == "generate_manual":
+            _groups_generate_manual(request, course)
+        elif action == "regenerate":
+            _groups_regenerate(request, course)
+        elif action == "save":
+            _groups_save(request, course)
+        elif action == "discard":
+            request.session.pop(_draft_key(course), None)
+            messages.info(request, "Draft discarded. The saved groups are unchanged.")
+        elif action == "clear":
+            GroupSet.objects.filter(course=course).delete()
+            refresh_course_totals(course)
+            request.session.pop(_draft_key(course), None)
+            messages.success(request, "Saved groups removed.")
+        return redirect("course_groups", course_id=course.id)
+
+    return _render_group_page(request, course)
+
+
+@role_required(User.Role.LECTURER)
+def group_export(request, course_id):
+    course = _get_owned_course_or_403(request, course_id)
+    group_set = GroupSet.objects.filter(course=course).first()
+    if group_set is None:
+        messages.error(request, "There are no saved groups to export yet.")
+        return redirect("course_groups", course_id=course.id)
+
+    names = _roster_names(course)
+    rows = [
+        {"group": m.group_name, "reg_number": m.reg_number, "name": names.get(m.reg_number, "")}
+        for m in group_set.memberships.all()
+    ]
+    buffer = excel_utils.workbook_to_bytes(excel_utils.generate_group_export(rows))
+    return FileResponse(
+        buffer,
+        as_attachment=True,
+        filename=f"{course.code}_groups.xlsx",
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
+
+@role_required(User.Role.LECTURER)
+def group_scores_save(request, course_id, batch_id):
+    """
+    Saves the group score maximum for this upload and each group's score.
+    The group score counts as one more assessment, so totals are recalculated.
+    """
+    from decimal import Decimal, InvalidOperation
+    from django.http import HttpResponseNotAllowed
+
+    course = _get_owned_course_or_403(request, course_id)
+    batch = get_object_or_404(UploadBatch, pk=batch_id, course=course)
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    group_set = GroupSet.objects.filter(course=course).first()
+    if group_set is None:
+        messages.error(request, "Create groups before entering group scores.")
+        return redirect("group_scores_page", course_id=course.id, batch_id=batch.id)
+
+    raw_max = request.POST.get("group_max", "").strip()
+    group_max = None
+    if raw_max:
+        try:
+            group_max = Decimal(raw_max)
+            if not group_max.is_finite() or group_max <= 0:
+                raise InvalidOperation
+        except InvalidOperation:
+            messages.error(request, "The group score maximum must be a number greater than 0.")
+            return redirect("group_scores_page", course_id=course.id, batch_id=batch.id)
+    batch.group_max = group_max
+    batch.save(update_fields=["group_max"])
+
+    groups = {}
+    for m in group_set.memberships.all():
+        groups.setdefault(m.group_number, m.group_name)
+
+    saved = 0
+    if group_max is None:
+        messages.warning(request, "Enter the group score maximum (for example 20) before entering group scores.")
+    else:
+        for number, name in groups.items():
+            raw_score = request.POST.get(f"score_{number}", "").strip()
+            if not raw_score:
+                GroupScore.objects.filter(batch=batch, group_name=name).delete()
+                continue
+            try:
+                score = Decimal(raw_score)
+            except InvalidOperation:
+                messages.error(request, f"{name}: enter a number.")
+                continue
+            if not score.is_finite() or score < 0 or score > group_max:
+                messages.error(request, f"{name}: the score must be between 0 and {group_max}.")
+                continue
+            GroupScore.objects.update_or_create(
+                batch=batch, group_name=name, defaults={"score": score, "max_score": group_max}
+            )
+            saved += 1
+
+    refresh_batch_totals(batch)
+    if group_max is not None:
+        messages.success(request, f"Group scores saved for {saved} group(s). Totals updated.")
+    return redirect("group_scores_page", course_id=course.id, batch_id=batch.id)
+
+
+@role_required(User.Role.LECTURER)
+def group_scores_page(request, course_id, batch_id):
+    """Its own page for entering group scores for one upload."""
+    course = _get_owned_course_or_403(request, course_id)
+    batch = get_object_or_404(UploadBatch, pk=batch_id, course=course)
+    _, _, group_rows = group_summary(course, batch)
+    return render(
+        request,
+        "courses/group_scores.html",
+        {
+            "course": course,
+            "batch": batch,
+            "group_rows": group_rows,
+            "ca_total": course_ca_total(course),
+        },
+    )

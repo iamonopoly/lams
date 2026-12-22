@@ -206,6 +206,7 @@
                             <span class="mrl-semester">{{ result.course.semester }}</span>
                         </div>
                         <h2 class="mrl-course-title">{{ result.course.title }}</h2>
+                    {% if result.group_info %}<p style="margin:.25rem 0 .75rem;color:#334155;font-size:.9rem;">Group: <strong>{{ result.group_info.name }}</strong>{% if result.group_info.score is not None %} · group score <strong>{{ result.group_info.score }}/{{ result.group_info.max_score }}</strong>{% endif %}</p>{% endif %}
                     </div>
 
                     <div class="mrl-score-summary">
