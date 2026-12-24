@@ -2,11 +2,392 @@
 {% block title %}Groups — {{ course.code }}{% endblock %}
 
 {% block content %}
+<style>
+    .gm-wrap {
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 1rem 0 3rem;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #1e293b;
+    }
+
+    .cd-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #64748b;
+        text-decoration: none;
+        margin-bottom: 1rem;
+    }
+    .cd-back:hover {
+        color: #0f172a;
+    }
+
+    .gm-header {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1.15rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .gm-header h1 {
+        margin: 0 0 0.35rem;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+    }
+    .gm-sub {
+        color: #64748b;
+        font-size: 0.92rem;
+    }
+
+    /* Status Banners */
+    .gm-banner {
+        border-radius: 10px;
+        padding: 0.9rem 1.15rem;
+        font-size: 0.9rem;
+        line-height: 1.45;
+        margin-bottom: 1.5rem;
+        border: 1px solid transparent;
+    }
+    .gm-banner-draft {
+        background: #fffbeb;
+        border-color: #fde68a;
+        color: #92400e;
+    }
+    .gm-banner-saved {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #065f46;
+    }
+    .gm-banner-empty {
+        background: #f8fafc;
+        border-color: #e2e8f0;
+        color: #475569;
+    }
+
+    /* Two-column Option Cards */
+    .gm-two {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+    .gm-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1.35rem 1.45rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+    }
+    .gm-card h2 {
+        margin: 0 0 0.45rem;
+        font-size: 1.12rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .gm-muted {
+        color: #64748b;
+        font-size: 0.87rem;
+        line-height: 1.45;
+        margin: 0 0 1rem;
+    }
+
+    .gm-input {
+        width: 100%;
+        min-height: 108px;
+        padding: 0.65rem 0.75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: #0f172a;
+        background: #fcfcfd;
+        box-sizing: border-box;
+        resize: vertical;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .gm-input-tall {
+        min-height: 138px;
+    }
+    .gm-input:focus {
+        outline: none;
+        background: #ffffff;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .gm-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 0.9rem;
+    }
+    .gm-row label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #334155;
+    }
+    .gm-num {
+        width: 82px;
+        padding: 0.42rem 0.55rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        color: #0f172a;
+    }
+    .gm-num:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Action Bar & Buttons */
+    .gm-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.65rem;
+        margin-bottom: 1.5rem;
+    }
+    .gm-actions form {
+        margin: 0;
+    }
+    .gm-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.55rem 1.05rem;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid transparent;
+        cursor: pointer;
+        font-family: inherit;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .gm-btn-primary {
+        background: #2563eb;
+        color: #ffffff;
+    }
+    .gm-btn-primary:hover {
+        background: #1d4ed8;
+    }
+    .gm-btn-secondary {
+        background: #ffffff;
+        color: #334155;
+        border-color: #cbd5e1;
+    }
+    .gm-btn-secondary:hover {
+        background: #f8fafc;
+        border-color: #94a3b8;
+    }
+    .gm-btn-danger {
+        background: #ffffff;
+        color: #dc2626;
+        border-color: #fecaca;
+    }
+    .gm-btn-danger:hover {
+        background: #fef2f2;
+        border-color: #fca5a5;
+        color: #b91c1c;
+    }
+
+    /* Groups Section */
+    .gm-groups-card {
+        padding: 0;
+        overflow: hidden;
+    }
+    .gm-groups-head {
+        padding: 1.1rem 1.45rem;
+        background: #fcfcfd;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .gm-groups-title-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+    }
+    .gm-groups-head h2 {
+        margin: 0;
+    }
+    .gm-summary-pill {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #334155;
+        background: #f1f5f9;
+        padding: 0.22rem 0.65rem;
+        border-radius: 9999px;
+    }
+    .gm-search {
+        width: 100%;
+        max-width: 280px;
+        padding: 0.45rem 0.75rem;
+        font-size: 0.86rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #ffffff;
+        box-sizing: border-box;
+    }
+    .gm-search:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .gm-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+        gap: 1.1rem;
+        padding: 1.35rem 1.45rem;
+    }
+    .gm-group {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .gm-group summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 0.78rem 1rem;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        user-select: none;
+    }
+    .gm-group summary::-webkit-details-marker {
+        display: none;
+    }
+    .gm-group-name {
+        font-weight: 700;
+        font-size: 0.94rem;
+        color: #0f172a;
+    }
+    .gm-count {
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: #475569;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        padding: 0.15rem 0.55rem;
+        border-radius: 9999px;
+        white-space: nowrap;
+    }
+
+    .gm-members {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    .gm-member {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.65rem 1rem;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background-color 0.12s ease;
+    }
+    .gm-member:last-child {
+        border-bottom: none;
+    }
+    .gm-member:hover {
+        background: #f8fafc;
+    }
+    .gm-member.is-excluded {
+        background: #fef2f2;
+    }
+    .gm-member.is-excluded .gm-member-name,
+    .gm-member.is-excluded .gm-reg {
+        opacity: 0.65;
+        text-decoration: line-through;
+    }
+
+    .gm-member-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        min-width: 0;
+    }
+    .gm-reg {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.79rem;
+        font-weight: 600;
+        color: #334155;
+    }
+    .gm-member-name {
+        font-size: 0.85rem;
+        color: #475569;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .gm-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: #64748b;
+        cursor: pointer;
+        white-space: nowrap;
+        padding: 0.22rem 0.5rem;
+        border-radius: 6px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+    }
+    .gm-toggle:hover {
+        border-color: #cbd5e1;
+        color: #0f172a;
+    }
+    .gm-toggle input {
+        margin: 0;
+        accent-color: #dc2626;
+        cursor: pointer;
+    }
+
+    .gm-savebar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1rem 1.45rem;
+        background: #fcfcfd;
+        border-top: 1px solid #e2e8f0;
+    }
+    .gm-savebar .gm-muted {
+        margin: 0;
+    }
+</style>
 <div class="gm-wrap">
     <a href="{% url 'course_detail' course.id %}" class="cd-back">&larr; Back to {{ course.code }}</a>
 
-    <h1 style="margin-top:0.75rem;">Student groups</h1>
-    <div class="gm-sub">{{ course.code }} — {{ course.title }} · {{ course.semester }} · {{ roster_count }} student(s) on the roster</div>
+    <div class="gm-header">
+        <h1>Student groups</h1>
+        <div class="gm-sub">{{ course.code }} — {{ course.title }} &middot; {{ course.semester }} &middot; {{ roster_count }} student(s) on the roster</div>
+    </div>
 
     {% if mode == "draft" %}
         <div class="gm-banner gm-banner-draft">
@@ -33,7 +414,7 @@
 
     <div class="gm-two">
         <div class="gm-card">
-            <h2>Option 1 · Random groups</h2>
+            <h2>Option 1 &middot; Random groups</h2>
             <p class="gm-muted">
                 Enter index ranges or single numbers, then how many people should be in each group.
                 Students are shuffled into groups of that size. There is no limit on the number of groups.
@@ -53,7 +434,7 @@
         </div>
 
         <div class="gm-card">
-            <h2>Option 2 · Paste your groups</h2>
+            <h2>Option 2 &middot; Paste your groups</h2>
             <p class="gm-muted">
                 Paste each group as a block of numbers, with a blank line between groups.
                 You can put a name on the first line of a block, for example <em>Team Alpha</em>.
@@ -63,7 +444,7 @@
                 <input type="hidden" name="action" value="generate_manual">
                 <textarea name="manual_input" class="gm-input gm-input-tall" required
                     placeholder="AR/INS/25/0001&#10;AR/INS/25/0002&#10;AR/INS/25/0003&#10;&#10;AR/INS/25/0006&#10;AR/INS/25/0007&#10;&#10;AR/INS/25/0011&#10;AR/INS/25/0012"></textarea>
-                <div class="gm-row">
+                <div class="gm-row" style="justify-content: flex-end;">
                     <button type="submit" class="gm-btn gm-btn-primary">Create groups from paste</button>
                 </div>
             </form>
@@ -110,29 +491,79 @@
     {% endif %}
 
     {% if sections %}
-        <div class="gm-card">
-            <h2>{% if mode == "draft" %}Draft groups{% else %}Groups{% endif %}</h2>
-            <div class="gm-grid">
+        <div class="gm-card gm-groups-card">
+            <div class="gm-groups-head">
+                <div class="gm-groups-title-wrap">
+                    <h2>{% if mode == "draft" %}Draft groups{% else %}Groups{% endif %}</h2>
+                    <span class="gm-summary-pill">{{ sections|length }} groups &middot; {{ student_total }} students</span>
+                </div>
+                <input type="text" id="gmSearch" class="gm-search" placeholder="Filter group, index no, or name..." onkeyup="filterGroups()">
+            </div>
+
+            {% if mode == "saved" %}
+            <form method="post" action="{% url 'course_groups' course.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_exclusions">
+            {% endif %}
+
+            <div class="gm-grid" id="gmGrid">
                 {% for group in sections %}
                     <details class="gm-group" open>
                         <summary>
-                            <span>{{ group.name }}</span>
+                            <span class="gm-group-name">{{ group.name }}</span>
                             <span class="gm-count">{{ group.members|length }} students</span>
                         </summary>
-                        <table class="gm-table">
-                            <tbody>
-                                {% for student in group.members %}
-                                    <tr>
-                                        <td class="gm-reg">{{ student.reg_number }}</td>
-                                        <td>{{ student.name|default:"—" }}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                        <ul class="gm-members">
+                            {% for student in group.members %}
+                                <li class="gm-member{% if student.excluded %} is-excluded{% endif %}">
+                                    <div class="gm-member-info">
+                                        <span class="gm-reg">{{ student.reg_number }}</span>
+                                        <span class="gm-member-name">{{ student.name|default:"—" }}</span>
+                                    </div>
+                                    {% if mode == "saved" %}
+                                    <label class="gm-toggle" title="Student gets no group score">
+                                        <input type="checkbox" name="exclude" value="{{ student.reg_number }}" {% if student.excluded %}checked{% endif %}
+                                               onchange="this.closest('.gm-member').classList.toggle('is-excluded', this.checked)">
+                                        <span>Exclude</span>
+                                    </label>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
                     </details>
                 {% endfor %}
             </div>
+
+            {% if mode == "saved" %}
+                <div class="gm-savebar">
+                    <span class="gm-muted">Excluded students get no group score. Their other marks are unchanged.</span>
+                    <button type="submit" class="gm-btn gm-btn-primary">Save exclusions</button>
+                </div>
+            </form>
+            {% endif %}
         </div>
     {% endif %}
 </div>
+
+<script>
+function filterGroups() {
+    const query = (document.getElementById('gmSearch')?.value || '').toLowerCase().trim();
+    const groups = document.querySelectorAll('#gmGrid .gm-group');
+
+    groups.forEach(group => {
+        const groupName = (group.querySelector('.gm-group-name')?.textContent || '').toLowerCase();
+        const members = group.querySelectorAll('.gm-member');
+        let anyMemberMatches = false;
+
+        members.forEach(member => {
+            const text = member.textContent.toLowerCase();
+            const matches = !query || groupName.includes(query) || text.includes(query);
+            member.style.display = matches ? '' : 'none';
+            if (matches) anyMemberMatches = true;
+        });
+
+        group.style.display = (!query || groupName.includes(query) || anyMemberMatches) ? '' : 'none';
+    });
+}
+</script>
 {% endblock %}

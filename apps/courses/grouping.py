@@ -188,7 +188,9 @@ def group_summary(course, batch):
 
     group_map = {m.reg_number: m.group_name for m in memberships}
     reg_group_score = {
-        m.reg_number: scores[m.group_name] for m in memberships if m.group_name in scores
+        m.reg_number: scores[m.group_name]
+        for m in memberships
+        if m.group_name in scores and not m.excluded
     }
 
     rows_by_name = {}
@@ -213,7 +215,9 @@ def student_group_info(result):
     ).first()
     if membership is None:
         return None
-    score = GroupScore.objects.filter(batch=result.batch, group_name=membership.group_name).first()
+    score = None if membership.excluded else GroupScore.objects.filter(
+        batch=result.batch, group_name=membership.group_name
+    ).first()
     return {
         "name": membership.group_name,
         "score": score.score if score else None,
@@ -237,11 +241,25 @@ def save_arrangement(course, user, *, mode, num_groups, group_size, assignments,
 
     labels: {group_number: name} for manual groups that have a name.
     If the arrangement actually changed (someone is in a different group),
-    existing group scores for this course are deleted, because they belonged
-    to the old groups. Returns (group_set, changed).
+    existing group scores for this course are deleted. Exclusions are kept
+    for students who stay in the same group. Returns (group_set, changed).
     """
     with transaction.atomic():
-        old_map = get_group_map(course)
+        existing = GroupSet.objects.filter(course=course).first()
+        previous = {}
+        if existing is not None:
+            previous = {m.reg_number: (m.group_name, m.excluded) for m in existing.memberships.all()}
+        old_map = {reg: name for reg, (name, _) in previous.items()}
+
+        new_names = {
+            reg: labels.get(int(number)) or f"Group {int(number)}"
+            for reg, number in assignments.items()
+        }
+
+        def kept_exclusion(reg):
+            prev = previous.get(reg)
+            return bool(prev and prev[1] and prev[0] == new_names[reg])
+
         group_set, _ = GroupSet.objects.update_or_create(
             course=course,
             defaults={
@@ -258,15 +276,12 @@ def save_arrangement(course, user, *, mode, num_groups, group_size, assignments,
                 reg_number=reg_number,
                 group_number=int(number),
                 group_label=labels.get(int(number), ""),
+                excluded=kept_exclusion(reg_number),
             )
             for reg_number, number in assignments.items()
         ])
 
-        new_map = {
-            reg: labels.get(int(number)) or f"Group {int(number)}"
-            for reg, number in assignments.items()
-        }
-        changed = old_map != new_map
+        changed = old_map != new_names
         if changed:
             GroupScore.objects.filter(batch__course=course).delete()
 
@@ -282,8 +297,9 @@ def course_ca_total(course):
 def group_contribution(course, batch, reg_number):
     """
     (score, max) that the group score adds for this student.
-    Once the upload has a group maximum, it always counts: a student with no
-    group, or a group with no score yet, scores 0 out of that maximum.
+    Once the upload has a group maximum it always counts. A student with no
+    group, a group with no score yet, or an excluded student scores 0 out of
+    that maximum (the group score is treated as empty for them).
     """
     if not batch.group_max:
         return 0.0, 0.0
@@ -291,7 +307,7 @@ def group_contribution(course, batch, reg_number):
     membership = GroupMembership.objects.filter(
         group_set__course=course, reg_number=reg_number
     ).first()
-    if membership is not None:
+    if membership is not None and not membership.excluded:
         entry = GroupScore.objects.filter(batch=batch, group_name=membership.group_name).first()
         if entry is not None and entry.score is not None:
             score = float(entry.score)

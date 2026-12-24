@@ -846,6 +846,13 @@ def _render_group_page(request, course):
         is_random = True
         student_total = 0
 
+    excluded = set()
+    if group_set:
+        excluded = set(group_set.memberships.filter(excluded=True).values_list("reg_number", flat=True))
+    for section in sections:
+        for member in section["members"]:
+            member["excluded"] = member["reg_number"] in excluded
+
     return render(
         request,
         "courses/group_manage.html",
@@ -890,6 +897,8 @@ def course_groups(request, course_id):
             _groups_regenerate(request, course)
         elif action == "save":
             _groups_save(request, course)
+        elif action == "save_exclusions":
+            _groups_save_exclusions(request, course)
         elif action == "discard":
             request.session.pop(_draft_key(course), None)
             messages.info(request, "Draft discarded. The saved groups are unchanged.")
@@ -1005,3 +1014,16 @@ def group_scores_page(request, course_id, batch_id):
             "ca_total": course_ca_total(course),
         },
     )
+
+
+
+def _groups_save_exclusions(request, course):
+    group_set = GroupSet.objects.filter(course=course).first()
+    if group_set is None:
+        messages.error(request, "Create groups before choosing exclusions.")
+        return
+    chosen = set(request.POST.getlist("exclude"))
+    group_set.memberships.update(excluded=False)
+    group_set.memberships.filter(reg_number__in=chosen).update(excluded=True)
+    refresh_course_totals(course)
+    messages.success(request, f"Exclusions saved for {len(chosen)} student(s). Totals updated.")

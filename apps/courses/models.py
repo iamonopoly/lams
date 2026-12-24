@@ -170,6 +170,8 @@ class GroupMembership(models.Model):
     reg_number = models.CharField(max_length=20, validators=[reg_number_validator])
     group_number = models.PositiveIntegerField()
     group_label = models.CharField(max_length=100, blank=True, default="")
+    # Excluded students get no group score; their group maximum is not counted.
+    excluded = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ("group_set", "reg_number")
@@ -181,7 +183,6 @@ class GroupMembership(models.Model):
     @property
     def group_name(self):
         return self.group_label or f"Group {self.group_number}"
-
 
 class GroupScore(models.Model):
     """
